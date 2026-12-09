@@ -276,5 +276,35 @@ def launch_app() -> None:
     run_interactive_app(input_stream=sys.stdin, output_stream=sys.stdout)
 
 
+@app.command("analyze")
+def analyze_cmd(
+    directory: Annotated[Path, typer.Argument(..., help="Carpeta de audio a analizar")],
+    db_path: Annotated[
+        Path,
+        typer.Option("--db", help="Ruta de la base de datos SQLite"),
+    ] = Path("mantekaseek.sqlite3"),
+    recursive: Annotated[
+        bool,
+        typer.Option("--recursive/--no-recursive", help="Buscar pistas en subcarpetas"),
+    ] = True,
+) -> None:
+    """Analiza una carpeta de audio (BPM, Camelot, LUFS) y guarda en SQLite."""
+    from mantekaseek.library.analyzer import analyze_directory
+
+    try:
+        database = Database(db_path)
+        items = analyze_directory(directory, db=database, recursive=recursive)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"analizadas={len(items)} | db={db_path}")
+    for item in items:
+        typer.echo(
+            f"{item.track_id}: {item.artist} - {item.title} | "
+            f"{item.bpm:.1f} BPM | {item.camelot} | {item.lufs:.1f} LUFS"
+        )
+
+
 if __name__ == "__main__":
     app()
