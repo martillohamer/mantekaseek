@@ -1,4 +1,7 @@
+import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -855,3 +858,84 @@ def format_valid_batch_results(
 ) -> str:
     results = execute_valid_batch_export_plan(plans)
     return f"Ejecutados validos: {len(results)}"
+
+
+def build_ffmpeg_studio_command(
+    project: StudioProject,
+    output_path: str | Path,
+    source_files: dict[str, str | Path] | None = None,
+    normalize_loudnorm: bool = True,
+) -> list[str]:
+    sources = {k: Path(v) for k, v in (source_files or {}).items()}
+    cut_ops = [op for op in project.operations if op.kind == "cut"]
+    merge_ops = [op for op in project.operations if op.kind == "merge"]
+
+    inputs: list[Path] = []
+    for target in list_project_targets(project):
+        if target in sources and sources[target] not in inputs:
+            inputs.append(sources[target])
+    if not inputs and sources:
+        first_path = next(iter(sources.values()))
+        inputs.append(first_path)
+
+    cmd: list[str] = ["ffmpeg", "-y"]
+    for inp in inputs:
+        cmd.extend(["-i", str(inp)])
+
+    filters: list[str] = []
+    if inputs:
+        if len(inputs) >= 2 and merge_ops:
+            xfade = max(0.0, float(merge_ops[-1].crossfade_sec))
+            filters.append(f"[0:a][1:a]acrossfade=d={xfade:.2f}[a_out]")
+            last_label = "[a_out]"
+        else:
+            last_label = "[0:a]"
+            if cut_ops:
+                c_op = cut_ops[0]
+                filters.append(
+                    f"{last_label}atrim=start={c_op.start_sec:.3f}:end={c_op.end_sec:.3f},asetpts=PTS-STARTPTS[a_cut]"
+                )
+                last_label = "[a_cut]"
+        if normalize_loudnorm:
+            filters.append(f"{last_label}loudnorm=I=-14.0:TP=-1.0:LRA=11[a_final]")
+            last_label = "[a_final]"
+        cmd.extend(["-filter_complex", ";".join(filters), "-map", last_label])
+
+    cmd.append(str(output_path))
+    return cmd
+
+
+def render_studio_audio(
+    project: StudioProject,
+    output_dir: str | Path,
+    source_files: dict[str, str | Path] | None = None,
+    normalize_loudnorm: bool = True,
+    runner: Callable[[list[str]], object] | None = None,
+) -> dict[str, object]:
+    plan = build_export_plan(project, output_dir=str(output_dir))
+    validate_export_plan(plan)
+    out_file = Path(str(plan["output_path"]))
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    cmd = build_ffmpeg_studio_command(
+        project=project,
+        output_path=out_file,
+        source_files=source_files,
+        normalize_loudnorm=normalize_loudnorm,
+    )
+    has_real_inputs = bool(source_files) and any(Path(v).exists() for v in source_files.values())
+    if runner is not None:
+        runner(cmd)
+        status = "rendered"
+    elif has_real_inputs:
+        subprocess.run(cmd, check=True, capture_output=True)
+        status = "rendered"
+    else:
+        status = "ready"
+    return {
+        "status": status,
+        "output_path": str(out_file),
+        "format": plan["format"],
+        "operations_count": plan["operations_count"],
+        "command": cmd,
+        "formatted": f"[{status}] {out_file} ({plan['format']}, {plan['operations_count']} ops)",
+    }

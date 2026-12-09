@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from mantekaseek.studio.editor import (
     StudioProject,
     cut_segment,
@@ -1536,3 +1538,34 @@ def test_format_valid_batch_results() -> None:
     plans = build_batch_export_plan([p1, p2], output_dir="/tmp/out")
     text = format_valid_batch_results(plans)
     assert isinstance(text, str) and len(text) > 0
+
+
+def test_render_studio_audio_with_injected_runner(tmp_path: Path) -> None:
+    from mantekaseek.studio.editor import (
+        StudioProject,
+        build_ffmpeg_studio_command,
+        cut_segment,
+        render_studio_audio,
+    )
+
+    proj = cut_segment(
+        StudioProject(name="mezcla_test", output_format="wav", tempo_bpm=128.0), "a", 0.0, 4.0
+    )
+    src_file = tmp_path / "a.wav"
+    src_file.write_bytes(b"RIFF")
+    cmd = build_ffmpeg_studio_command(
+        proj, tmp_path / "mezcla_test.wav", source_files={"a": src_file}
+    )
+    assert cmd[0] == "ffmpeg" and any(
+        "loudnorm=I=-14.0:TP=-1.0:LRA=11[a_final]" in part for part in cmd
+    )
+
+    captured: list[list[str]] = []
+    res = render_studio_audio(
+        proj,
+        output_dir=tmp_path,
+        source_files={"a": src_file},
+        runner=captured.append,
+    )
+    assert res["status"] == "rendered"
+    assert len(captured) == 1

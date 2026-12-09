@@ -12,7 +12,13 @@ from mantekaseek.library.gain import AudioLevelInfo, calculate_safe_gain_db
 from mantekaseek.library.keys import key_to_camelot, key_to_open_key
 from mantekaseek.spotify.parser import parse_spotify_url
 
-app = typer.Typer(help="CLI de mantekaseek / martilloseek.")
+app = typer.Typer(help="CLI de mantekaseek / martilloseek.", add_completion=False)
+
+
+@app.command()
+def version() -> None:
+    """Muestra la versión de mantekaseek y sale."""
+    typer.echo(__version__)
 
 
 @app.command()
@@ -111,22 +117,18 @@ def gain_probe(
     track_id: str = typer.Option(..., "--track-id", help="Identificador de la pista"),
     loudnorm_output: str = typer.Option(..., "--loudnorm-output", help="Salida de loudnorm"),
     target_lufs: float = typer.Option(-14.0, "--target-lufs", help="LUFS objetivo"),
-    max_peak: float | None = typer.Option(None, "--max-peak", help="Techo seguro de pico en dBFS"),
-    max_peak_dbfs: float | None = typer.Option(
-        None, "--max-peak-dbfs", hidden=True, help="Alias de compatibilidad para --max-peak"
+    max_peak: float | None = typer.Option(
+        -1.0, "--max-peak", help="Techo seguro de pico en dBFS (por defecto -1.0 dBFS)"
     ),
 ) -> None:
     """Revisa niveles de audio desde la salida de loudnorm y calcula ganancia segura."""
     from mantekaseek.library.level_probe import plan_gain_from_loudnorm
 
-    resolved_max_peak = (
-        max_peak if max_peak is not None else (max_peak_dbfs if max_peak_dbfs is not None else -1.0)
-    )
     plan = plan_gain_from_loudnorm(
         track_id=track_id,
         raw_output=loudnorm_output,
         target_lufs=target_lufs,
-        max_peak_dbfs=resolved_max_peak,
+        max_peak_dbfs=max_peak,
     )
     typer.echo(
         f"track_id={plan.track_id} gain_db={plan.gain_db} "
@@ -189,8 +191,12 @@ def midi_karaoke(
     try:
         track = load_midi_karaoke_track(midi_path, karaoke_enabled=karaoke)
     except FileNotFoundError as exc:
+        # Sugerir rutas absolutas para entornos WSL/Windows
+        suggested = Path(midi_path).resolve()
         typer.secho(
-            f"Error: el archivo MIDI no existe ({midi_path})",
+            f"Error: el archivo MIDI no existe ({midi_path}). "
+            f"Sugerencia: use ruta absoluta o convierta con `wslpath`. "
+            f"Resuelto absolutamente: {suggested}",
             err=True,
             fg=typer.colors.RED,
         )
@@ -258,6 +264,169 @@ def studio_plan(
     summary = summarize_studio_project(project)
     plan = build_export_plan(project, output_dir=output_dir)
     typer.echo(f"{summary} | salida={plan['output_path']}")
+
+
+@app.command("app")
+def launch_app() -> None:
+    """Abre el modo app interactivo (presentacion, Spotify, YouTube, mezcla y estudio)."""
+    import sys
+
+    from mantekaseek.cli.interactive import run_interactive_app
+
+    run_interactive_app(input_stream=sys.stdin, output_stream=sys.stdout)
+
+
+@app.command("analyze")
+def analyze_cmd(
+    directory: Annotated[Path, typer.Argument(..., help="Carpeta de audio a analizar")],
+    db_path: Annotated[
+        Path,
+        typer.Option("--db", help="Ruta de la base de datos SQLite"),
+    ] = Path("mantekaseek.sqlite3"),
+    recursive: Annotated[
+        bool,
+        typer.Option("--recursive/--no-recursive", help="Buscar pistas en subcarpetas"),
+    ] = True,
+) -> None:
+    """Analiza una carpeta de audio (BPM, Camelot, LUFS) y guarda en SQLite."""
+    from mantekaseek.library.analyzer import analyze_directory
+
+    try:
+        database = Database(db_path)
+        items = analyze_directory(directory, db=database, recursive=recursive)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"analizadas={len(items)} | db={db_path}")
+    for item in items:
+        typer.echo(
+            f"{item.track_id}: {item.artist} - {item.title} | "
+            f"{item.bpm:.1f} BPM | {item.camelot} | {item.lufs:.1f} LUFS"
+        )
+
+
+@app.command("set-build")
+def set_build_cmd(
+    db_path: Annotated[
+        Path,
+        typer.Option("--db", help="Ruta de la base de datos SQLite con pistas analizadas"),
+    ] = Path("mantekaseek.sqlite3"),
+    length: Annotated[
+        int,
+        typer.Option("--length", help="Numero de pistas en el set"),
+    ] = 4,
+    start_bpm: Annotated[
+        float | None,
+        typer.Option("--start-bpm", help="BPM inicial deseado"),
+    ] = None,
+    start_camelot: Annotated[
+        str | None,
+        typer.Option("--start-camelot", help="Tonalidad Camelot inicial (ej. 8A)"),
+    ] = None,
+    curve: Annotated[
+        str,
+        typer.Option("--curve", help="Curva energetica: warm-up, peak, cooldown o journey"),
+    ] = "journey",
+    max_bpm_delta: Annotated[
+        float,
+        typer.Option("--max-bpm-delta", help="Margen maximo de diferencia de BPM entre pistas"),
+    ] = 5.0,
+) -> None:
+    """Construye una sesion DJ armonica y energetica desde SQLite."""
+    from mantekaseek.dj.set_builder import build_auto_set
+
+    pool = []
+    if db_path.exists():
+        database = Database(db_path)
+        database.initialize()
+        pool = database.list_dj_candidates()
+
+    if not pool:
+        pool = [
+            TrackCandidateDJ(track_id="1", title="Warmup Groove", bpm=123.0, camelot="8A"),
+            TrackCandidateDJ(track_id="2", title="Fifth Lift", bpm=125.0, camelot="9A"),
+            TrackCandidateDJ(track_id="3", title="Peak Roller", bpm=127.0, camelot="9A"),
+            TrackCandidateDJ(track_id="4", title="Closing Drift", bpm=124.0, camelot="8A"),
+        ]
+
+    try:
+        dj_set = build_auto_set(
+            pool,
+            length=length,
+            start_bpm=start_bpm,
+            start_camelot=start_camelot,
+            curve=curve,
+            max_bpm_delta=max_bpm_delta,
+        )
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"set_tracks={len(dj_set)} | curve={curve}")
+    for idx, item in enumerate(dj_set, start=1):
+        typer.echo(f"{idx}. {item.track_id}: {item.title} | {item.bpm:.1f} BPM | {item.camelot}")
+
+
+def _parse_stem_spec(spec: str):
+    from mantekaseek.studio.stems_bridge import StemClip
+
+    parts = [p.strip() for p in spec.split(":")]
+    stem_id = parts[0] if parts and parts[0] else "stem"
+    start_sec = float(parts[1]) if len(parts) > 1 and parts[1] else 0.0
+    end_sec = float(parts[2]) if len(parts) > 2 and parts[2] else 4.0
+    repeat = int(parts[3]) if len(parts) > 3 and parts[3] else 1
+    return StemClip(
+        stem_id=stem_id,
+        start_sec=start_sec,
+        end_sec=end_sec,
+        repeat=repeat,
+    )
+
+
+@app.command("studio-stems")
+def studio_stems_cmd(
+    project_name: Annotated[str, typer.Argument(..., help="Nombre del proyecto de stems")],
+    stems: Annotated[
+        list[str],
+        typer.Option("--stem", help="Stem en formato id[:start[:end[:repeat]]]"),
+    ],
+    output_format: Annotated[
+        str,
+        typer.Option("--format", help="Formato de salida (wav, mp3, flac)"),
+    ] = "wav",
+    tempo_bpm: Annotated[
+        float,
+        typer.Option("--tempo-bpm", help="Tempo del proyecto en BPM"),
+    ] = 126.0,
+    crossfade_sec: Annotated[
+        float,
+        typer.Option("--crossfade", help="Crossfade en segundos al fusionar stems"),
+    ] = 0.0,
+    output_dir: Annotated[
+        str,
+        typer.Option("--output-dir", help="Directorio de salida"),
+    ] = "out",
+) -> None:
+    """Construye un proyecto de Mini Studio a partir de stems o loops."""
+    from mantekaseek.studio.editor import build_export_plan, summarize_studio_project
+    from mantekaseek.studio.stems_bridge import send_stems_to_studio
+
+    try:
+        clips = [_parse_stem_spec(item) for item in stems]
+        project = send_stems_to_studio(
+            clips,
+            project_name=project_name,
+            output_format=output_format,
+            tempo_bpm=tempo_bpm,
+            crossfade_sec=crossfade_sec,
+        )
+        plan = build_export_plan(project, output_dir=output_dir)
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"{summarize_studio_project(project)} | salida={plan['output_path']}")
 
 
 if __name__ == "__main__":
