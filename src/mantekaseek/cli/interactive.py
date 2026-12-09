@@ -342,6 +342,33 @@ def run_interactive_set_build(
     )
 
 
+def run_interactive_set_build_report(
+    *,
+    db_path: str | Path = "mantekaseek.sqlite3",
+    length: int = 4,
+    curve: str = "journey",
+    start_bpm: float | None = None,
+    start_camelot: str | None = None,
+    max_bpm_delta: float = 5.0,
+) -> dict[str, object]:
+    from mantekaseek.dj.set_builder import build_set_transitions, format_set_transition
+
+    tracks = run_interactive_set_build(
+        db_path=db_path,
+        length=length,
+        curve=curve,
+        start_bpm=start_bpm,
+        start_camelot=start_camelot,
+        max_bpm_delta=max_bpm_delta,
+    )
+    transitions = build_set_transitions(tracks)  # type: ignore[arg-type]
+    return {
+        "tracks": tracks,
+        "transitions": transitions,
+        "formatted_transitions": [format_set_transition(r) for r in transitions],
+    }
+
+
 def run_interactive_studio_stems(
     project_name: str,
     stems: list[tuple[str, float, float, int]],

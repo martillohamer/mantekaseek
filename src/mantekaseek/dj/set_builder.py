@@ -1,7 +1,106 @@
+from dataclasses import dataclass
+
 from mantekaseek.dj.controller import harmonic_compatible
 from mantekaseek.dj.mixer import TrackCandidateDJ
 
 SUPPORTED_CURVES = ("warm-up", "peak", "cooldown", "journey")
+
+
+@dataclass(frozen=True)
+class SetTransitionReport:
+    from_track_id: str
+    to_track_id: str
+    from_camelot: str
+    to_camelot: str
+    bpm_delta: float
+    harmonic_relation: str
+    compatible: bool
+    mix_suggestion: str
+
+
+def _parse_camelot(code: str) -> tuple[int, str] | None:
+    cleaned = code.strip().upper()
+    if len(cleaned) < 2:
+        return None
+    letter = cleaned[-1]
+    if letter not in ("A", "B"):
+        return None
+    digits = cleaned[:-1]
+    if not digits.isdigit():
+        return None
+    number = int(digits)
+    if not 1 <= number <= 12:
+        return None
+    return (number, letter)
+
+
+def _describe_camelot_relation(from_code: str, to_code: str) -> tuple[str, bool]:
+    is_compat = harmonic_compatible(from_code, to_code)
+    parsed_from = _parse_camelot(from_code)
+    parsed_to = _parse_camelot(to_code)
+    if parsed_from is None or parsed_to is None:
+        return ("compatible" if is_compat else "salto armonico", is_compat)
+
+    num_a, letter_a = parsed_from
+    num_b, letter_b = parsed_to
+    if num_a == num_b and letter_a == letter_b:
+        return ("misma clave", True)
+    if letter_a == letter_b:
+        forward_step = (num_b - num_a) % 12
+        if forward_step == 1:
+            return ("subida de quinta (+1)", True)
+        if forward_step == 11:
+            return ("bajada de quinta (-1)", True)
+    if num_a == num_b and letter_a != letter_b:
+        return ("cambio relativo (A/B)", True)
+    if is_compat:
+        return ("compatible", True)
+    return ("salto armonico", False)
+
+
+def _suggest_mix_action(bpm_delta: float, relation: str, compatible: bool) -> str:
+    abs_delta = abs(bpm_delta)
+    if not compatible:
+        return "corte rapido o eco/filtro en frase de 8 compases para evitar choque armonico"
+    if relation == "misma clave" and abs_delta <= 1.5:
+        return "mezcla larga con intercambio suave de graves (EQ)"
+    if abs_delta <= 2.5:
+        return "crossfade limpio en frase y ajuste sutil de pitch"
+    if abs_delta <= 5.0:
+        return "usar loop de 4 compases y filtro paso-alto/bajo para compensar BPM"
+    return "transicion con loop corto o echo-out por diferencia amplia de BPM"
+
+
+def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionReport]:
+    if len(dj_set) < 2:
+        return []
+    reports: list[SetTransitionReport] = []
+    for prev, curr in zip(dj_set, dj_set[1:], strict=False):
+        delta = round(curr.bpm - prev.bpm, 2)
+        relation, is_compat = _describe_camelot_relation(prev.camelot, curr.camelot)
+        suggestion = _suggest_mix_action(delta, relation, is_compat)
+        reports.append(
+            SetTransitionReport(
+                from_track_id=prev.track_id,
+                to_track_id=curr.track_id,
+                from_camelot=prev.camelot.strip().upper(),
+                to_camelot=curr.camelot.strip().upper(),
+                bpm_delta=delta,
+                harmonic_relation=relation,
+                compatible=is_compat,
+                mix_suggestion=suggestion,
+            )
+        )
+    return reports
+
+
+def format_set_transition(report: SetTransitionReport) -> str:
+    sign = "+" if report.bpm_delta > 0 else ""
+    return (
+        f"transicion {report.from_track_id}->{report.to_track_id}: "
+        f"{report.from_camelot} -> {report.to_camelot} ({report.harmonic_relation}) | "
+        f"delta_bpm={sign}{report.bpm_delta:.1f} | sugerencia: {report.mix_suggestion}"
+    )
 
 
 def _target_bpm_for_step(
@@ -20,7 +119,6 @@ def _target_bpm_for_step(
         return start_bpm + min(progress * 2.0, 1.0) * bpm_step * max(1, total_steps // 2)
     if curve == "cooldown":
         return max(60.0, start_bpm - progress * bpm_step * (total_steps - 1))
-    # journey: sube hasta el pico y baja suave al final
     arch = 1.0 - abs(2.0 * progress - 1.0)
     return start_bpm + arch * bpm_step * max(1, total_steps // 2)
 

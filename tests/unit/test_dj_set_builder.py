@@ -1,8 +1,13 @@
 import pytest
 
+from mantekaseek.cli.interactive import run_interactive_set_build_report
 from mantekaseek.dj.controller import harmonic_compatible
 from mantekaseek.dj.mixer import TrackCandidateDJ
-from mantekaseek.dj.set_builder import build_auto_set
+from mantekaseek.dj.set_builder import (
+    build_auto_set,
+    build_set_transitions,
+    format_set_transition,
+)
 
 
 def test_build_auto_set_harmonic_and_curve_progression() -> None:
@@ -27,7 +32,36 @@ def test_build_auto_set_rejects_invalid_curve() -> None:
         build_auto_set(pool, curve="hyperdrive")
 
 
-def test_cli_set_build_from_sqlite(tmp_path) -> None:
+def test_build_set_transitions_relations_and_formatting() -> None:
+    ordered_set = [
+        TrackCandidateDJ("1", "A", 124.0, "8A"),
+        TrackCandidateDJ("2", "B", 125.0, "8A"),
+        TrackCandidateDJ("3", "C", 126.0, "9A"),
+        TrackCandidateDJ("4", "D", 125.0, "8A"),
+        TrackCandidateDJ("5", "E", 125.0, "8B"),
+    ]
+    reports = build_set_transitions(ordered_set)
+    assert len(reports) == 4
+    assert reports[0].harmonic_relation == "misma clave"
+    assert reports[0].bpm_delta == 1.0
+    assert reports[0].compatible is True
+
+    assert reports[1].harmonic_relation == "subida de quinta (+1)"
+    assert reports[1].bpm_delta == 1.0
+
+    assert reports[2].harmonic_relation == "bajada de quinta (-1)"
+    assert reports[2].bpm_delta == -1.0
+
+    assert reports[3].harmonic_relation == "cambio relativo (A/B)"
+    assert reports[3].bpm_delta == 0.0
+
+    formatted = format_set_transition(reports[1])
+    assert "transicion 2->3:" in formatted
+    assert "subida de quinta (+1)" in formatted
+    assert "delta_bpm=+1.0" in formatted
+
+
+def test_cli_set_build_from_sqlite_and_interactive_report(tmp_path) -> None:
     from typer.testing import CliRunner
 
     from mantekaseek.cli.app import app
@@ -46,3 +80,14 @@ def test_cli_set_build_from_sqlite(tmp_path) -> None:
     assert res.exit_code == 0
     assert "set_tracks=2" in res.stdout
     assert "Track 1" in res.stdout
+    assert "transicion t1->t2:" in res.stdout
+    assert "subida de quinta (+1)" in res.stdout
+
+    report_data = run_interactive_set_build_report(
+        db_path=db_file,
+        length=2,
+        curve="warm-up",
+    )
+    assert len(report_data["tracks"]) == 2
+    assert len(report_data["transitions"]) == 1
+    assert len(report_data["formatted_transitions"]) == 1

@@ -334,7 +334,11 @@ def set_build_cmd(
     ] = 5.0,
 ) -> None:
     """Construye una sesion DJ armonica y energetica desde SQLite."""
-    from mantekaseek.dj.set_builder import build_auto_set
+    from mantekaseek.dj.set_builder import (
+        build_auto_set,
+        build_set_transitions,
+        format_set_transition,
+    )
 
     pool = []
     if db_path.exists():
@@ -366,6 +370,8 @@ def set_build_cmd(
     typer.echo(f"set_tracks={len(dj_set)} | curve={curve}")
     for idx, item in enumerate(dj_set, start=1):
         typer.echo(f"{idx}. {item.track_id}: {item.title} | {item.bpm:.1f} BPM | {item.camelot}")
+    for report in build_set_transitions(dj_set):
+        typer.echo(format_set_transition(report))
 
 
 def _parse_stem_spec(spec: str):
