@@ -423,9 +423,17 @@ def studio_stems_cmd(
         str,
         typer.Option("--output-dir", help="Directorio de salida"),
     ] = "out",
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Muestra plan detallado y comando FFmpeg sin renderizar"),
+    ] = False,
 ) -> None:
     """Construye un proyecto de Mini Studio a partir de stems o loops."""
-    from mantekaseek.studio.editor import build_export_plan, summarize_studio_project
+    from mantekaseek.studio.editor import (
+        build_export_plan,
+        build_ffmpeg_studio_command,
+        summarize_studio_project,
+    )
     from mantekaseek.studio.stems_bridge import send_stems_to_studio
 
     try:
@@ -443,6 +451,14 @@ def studio_stems_cmd(
         raise typer.Exit(code=1) from exc
 
     typer.echo(f"{summarize_studio_project(project)} | salida={plan['output_path']}")
+    if dry_run:
+        for idx, clip in enumerate(clips, start=1):
+            typer.echo(
+                f"clip {idx}: {clip.stem_id} "
+                f"[{clip.start_sec:.2f}s..{clip.end_sec:.2f}s] x{clip.repeat}"
+            )
+        ff_cmd = build_ffmpeg_studio_command(project, output_path=plan["output_path"])
+        typer.echo(f"dry_run_cmd: {' '.join(ff_cmd)}")
 
 
 if __name__ == "__main__":

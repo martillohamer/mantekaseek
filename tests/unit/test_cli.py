@@ -104,3 +104,29 @@ def test_cli_gain_probe_accepts_max_peak_option() -> None:
     )
     assert result.exit_code == 0
     assert "t-1" in result.stdout
+
+
+def test_cli_studio_stems_dry_run_shows_clips_and_ffmpeg_cmd(tmp_path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "preview_set",
+            "--stem",
+            "drums:0:4:2",
+            "--stem",
+            "bass:2:6:1",
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--dry-run",
+        ],
+    )
+    assert res.exit_code == 0
+    assert "clip 1: drums [0.00s..4.00s] x2" in res.stdout
+    assert "clip 2: bass [2.00s..6.00s] x1" in res.stdout
+    assert "dry_run_cmd: ffmpeg" in res.stdout

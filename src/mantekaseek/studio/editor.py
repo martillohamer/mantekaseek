@@ -917,7 +917,7 @@ def render_studio_audio(
     validate_export_plan(plan)
     out_path = Path(plan["output_path"])
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = build_ffmpeg_studio_command(project, output_path=out_path)
+    cmd = build_ffmpeg_studio_command(project, output_path=out_path, source_files=source_files)
     if runner is not None:
         if callable(runner):
             runner(cmd)
