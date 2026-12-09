@@ -63,3 +63,31 @@ def test_interactive_app_spotify_youtube_mix_and_studio(tmp_path: Path) -> None:
     assert "estado=None" not in text
     assert "salida=None" not in text
     assert str(tmp_path) in text
+
+
+def test_interactive_app_uses_sqlite_dj_candidates(tmp_path: Path) -> None:
+    from mantekaseek.core.config import AppConfig
+    from mantekaseek.core.database import Database
+
+    db_path = tmp_path / "library.sqlite3"
+    db = Database(db_path)
+    db.initialize()
+    db.upsert_analyzed_track(
+        track_id="custom-99",
+        artist="Peggy Gou",
+        title="It Goes Like Nanana",
+        file_path="/music/nanana.wav",
+        bpm=129.0,
+        camelot="8A",
+        lufs=-8.8,
+    )
+    cfg = AppConfig(db_path=db_path)
+    out = StringIO()
+    run_interactive_app(
+        input_stream=StringIO("4\n127.0\n8A\n0\n"),
+        output_stream=out,
+        config=cfg,
+    )
+    text = out.getvalue()
+    assert "biblioteca SQLite" in text
+    assert "custom-99" in text

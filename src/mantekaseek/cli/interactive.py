@@ -7,6 +7,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, TextIO
 
+from mantekaseek.core.config import AppConfig, load_config
+from mantekaseek.core.database import Database
 from mantekaseek.dj.mixer import (
     MixSuggestion,
     TrackCandidateDJ,
@@ -112,7 +114,11 @@ def _handle_presentation(output_stream: TextIO) -> None:
     )
 
 
-def _handle_spotify(input_stream: TextIO, output_stream: TextIO) -> None:
+def _handle_spotify(
+    input_stream: TextIO,
+    output_stream: TextIO,
+    config: AppConfig | None = None,
+) -> None:
     raw_url = _read_line(
         "URL o URI de Spotify (track/album/playlist): ", input_stream, output_stream
     )
@@ -135,6 +141,12 @@ def _handle_spotify(input_stream: TextIO, output_stream: TextIO) -> None:
             "Sin conexion activa a Spotify Web API ni pista en el catalogo local de ejemplo: "
             "no se ha realizado descarga real.\n"
         )
+    active_cfg = config if config is not None else load_config()
+    if active_cfg.db_path.exists():
+        db = Database(active_cfg.db_path)
+        uri_key = f"spotify:{target.kind}:{target.spotify_id}"
+        if db.is_track_downloaded(target.spotify_id) or db.is_track_downloaded(uri_key):
+            output_stream.write(f"Estado en libreria local ({active_cfg.db_path}): registrada\n")
 
 
 def _handle_youtube(
@@ -164,7 +176,11 @@ def _handle_youtube(
         )
 
 
-def _handle_mix_check(input_stream: TextIO, output_stream: TextIO) -> None:
+def _handle_mix_check(
+    input_stream: TextIO,
+    output_stream: TextIO,
+    config: AppConfig | None = None,
+) -> None:
     bpm_raw = _read_line("BPM actual en deck (ej. 126.0): ", input_stream, output_stream)
     camelot = _read_line("Tonalidad Camelot actual (ej. 8A): ", input_stream, output_stream).upper()
     try:
@@ -173,10 +189,14 @@ def _handle_mix_check(input_stream: TextIO, output_stream: TextIO) -> None:
         output_stream.write("BPM invalido; introduce un numero como 126.0.\n")
         return
 
+    active_cfg = config if config is not None else load_config()
+    db_candidates = Database(active_cfg.db_path).list_dj_candidates()
+    pool = db_candidates if db_candidates else _DEMO_MIX_CANDIDATES
+    source_label = "biblioteca SQLite" if db_candidates else "catalogo demo"
     compatible_tracks = suggest_next_tracks(
         current_bpm=current_bpm,
         current_camelot=camelot,
-        candidates=_DEMO_MIX_CANDIDATES,
+        candidates=pool,
         max_bpm_delta=4.0,
     )
     by_id = {c.track_id: c for c in compatible_tracks}
@@ -190,7 +210,8 @@ def _handle_mix_check(input_stream: TextIO, output_stream: TextIO) -> None:
     ]
     ranked = rank_mix_suggestions(raw_suggestions)
     output_stream.write(
-        f"Pinchando a {current_bpm:.1f} BPM ({camelot}) -> enganches compatibles:\n"
+        f"Pinchando a {current_bpm:.1f} BPM ({camelot}) [{source_label}] -> "
+        "enganches compatibles:\n"
     )
     if not ranked:
         output_stream.write("Sin enganches dentro de +-4.0 BPM y rueda Camelot.\n")
@@ -243,8 +264,10 @@ def run_interactive_app(
     input_stream: TextIO,
     output_stream: TextIO,
     ytdlp_runner: YtdlpCommandRunner | None = None,
+    config: AppConfig | None = None,
 ) -> None:
     runner = ytdlp_runner if ytdlp_runner is not None else SubprocessYtdlpRunner()
+    active_cfg = config if config is not None else load_config()
     while True:
         output_stream.write(
             "\n=== mantekaseek APP (Modo Interactivo) ===\n"
@@ -262,11 +285,11 @@ def run_interactive_app(
         if choice == "1":
             _handle_presentation(output_stream)
         elif choice == "2":
-            _handle_spotify(input_stream, output_stream)
+            _handle_spotify(input_stream, output_stream, config=active_cfg)
         elif choice == "3":
             _handle_youtube(input_stream, output_stream, runner)
         elif choice == "4":
-            _handle_mix_check(input_stream, output_stream)
+            _handle_mix_check(input_stream, output_stream, config=active_cfg)
         elif choice == "5":
             _handle_studio(input_stream, output_stream)
         else:
