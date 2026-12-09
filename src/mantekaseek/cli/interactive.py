@@ -294,3 +294,80 @@ def run_interactive_app(
             _handle_studio(input_stream, output_stream)
         else:
             output_stream.write("Opcion no reconocida; elige entre 0 y 5.\n")
+
+
+def run_interactive_analyze(
+    directory: str | Path,
+    *,
+    db_path: str | Path = "mantekaseek.sqlite3",
+) -> dict[str, object]:
+    from mantekaseek.core.database import Database
+    from mantekaseek.library.analyzer import analyze_directory
+
+    db = Database(Path(db_path))
+    db.initialize()
+    tracks = analyze_directory(Path(directory), db=db)
+    return {
+        "analyzed_count": len(tracks),
+        "db_path": str(db_path),
+        "tracks": tracks,
+    }
+
+
+def run_interactive_set_build(
+    *,
+    db_path: str | Path = "mantekaseek.sqlite3",
+    length: int = 4,
+    curve: str = "journey",
+    start_bpm: float | None = None,
+    start_camelot: str | None = None,
+    max_bpm_delta: float = 5.0,
+) -> list[object]:
+    from mantekaseek.core.database import Database
+    from mantekaseek.dj.set_builder import build_auto_set
+
+    pool = []
+    db_file = Path(db_path)
+    if db_file.exists():
+        db = Database(db_file)
+        db.initialize()
+        pool = db.list_dj_candidates()
+    return build_auto_set(
+        pool,
+        length=length,
+        start_bpm=start_bpm,
+        start_camelot=start_camelot,
+        curve=curve,
+        max_bpm_delta=max_bpm_delta,
+    )
+
+
+def run_interactive_studio_stems(
+    project_name: str,
+    stems: list[tuple[str, float, float, int]],
+    *,
+    output_format: str = "wav",
+    tempo_bpm: float = 126.0,
+    crossfade_sec: float = 0.0,
+    output_dir: str | Path = "out",
+) -> dict[str, object]:
+    from mantekaseek.studio.editor import build_export_plan, summarize_studio_project
+    from mantekaseek.studio.stems_bridge import StemClip, send_stems_to_studio
+
+    clips = [
+        StemClip(stem_id=sid, start_sec=start, end_sec=end, repeat=rep)
+        for sid, start, end, rep in stems
+    ]
+    project = send_stems_to_studio(
+        clips,
+        project_name=project_name,
+        output_format=output_format,
+        tempo_bpm=tempo_bpm,
+        crossfade_sec=crossfade_sec,
+    )
+    plan = build_export_plan(project, output_dir=str(output_dir))
+    return {
+        "summary": summarize_studio_project(project),
+        "export_plan": plan,
+        "project": project,
+    }

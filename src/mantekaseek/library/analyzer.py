@@ -1,4 +1,5 @@
 import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +49,56 @@ def _default_key_estimator(path: Path) -> str:
 def _default_lufs_probe(path: Path) -> float:
     digest = hashlib.sha256(str(path).encode("utf-8")).digest()
     return round(-14.0 + ((digest[3] % 70) - 35) / 10.0, 1)
+
+
+@dataclass(frozen=True)
+class AudioProbeInfo:
+    duration_sec: float
+    bitrate_kbps: int
+    channels: int
+
+
+def probe_audio_metadata(
+    path: Path,
+    *,
+    runner: FfmpegRunner | None = None,
+) -> AudioProbeInfo:
+    size_bytes = path.stat().st_size if path.exists() else 0
+    fallback = AudioProbeInfo(
+        duration_sec=max(1.0, round(size_bytes / 16000.0, 2)) if size_bytes else 180.0,
+        bitrate_kbps=320,
+        channels=2,
+    )
+    if runner is None:
+        return fallback
+    try:
+        raw = runner.run(
+            [
+                "ffprobe",
+                "-v",
+                "quiet",
+                "-print_format",
+                "json",
+                "-show_streams",
+                str(path),
+            ]
+        )
+        payload = json.loads(raw)
+        streams = payload.get("streams", [])
+        audio = next((st for st in streams if st.get("codec_type") == "audio"), None)
+        if not audio:
+            return fallback
+        duration = float(audio.get("duration") or fallback.duration_sec)
+        bit_rate_raw = audio.get("bit_rate")
+        bitrate = int(int(bit_rate_raw) / 1000) if bit_rate_raw else fallback.bitrate_kbps
+        channels = int(audio.get("channels") or fallback.channels)
+        return AudioProbeInfo(
+            duration_sec=max(0.1, round(duration, 2)),
+            bitrate_kbps=max(32, bitrate),
+            channels=max(1, channels),
+        )
+    except Exception:
+        return fallback
 
 
 def probe_lufs_with_ffmpeg(

@@ -46,3 +46,24 @@ def test_cli_studio_stems_command(tmp_path) -> None:
     assert res.exit_code == 0
     assert "proyecto=stem_pack" in res.stdout
     assert "ops=4" in res.stdout
+
+
+def test_cli_studio_stems_invalid_range(tmp_path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "bad_pack",
+            "--stem",
+            "drums:8:4:1",
+            "--output-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 1
+    assert "Rango temporal invalido" in res.output

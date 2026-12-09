@@ -373,9 +373,19 @@ def _parse_stem_spec(spec: str):
 
     parts = [p.strip() for p in spec.split(":")]
     stem_id = parts[0] if parts and parts[0] else "stem"
-    start_sec = float(parts[1]) if len(parts) > 1 and parts[1] else 0.0
-    end_sec = float(parts[2]) if len(parts) > 2 and parts[2] else 4.0
-    repeat = int(parts[3]) if len(parts) > 3 and parts[3] else 1
+    try:
+        start_sec = float(parts[1]) if len(parts) > 1 and parts[1] else 0.0
+        end_sec = float(parts[2]) if len(parts) > 2 and parts[2] else 4.0
+        repeat = int(parts[3]) if len(parts) > 3 and parts[3] else 1
+    except ValueError as exc:
+        msg = f"Formato de stem invalido: '{spec}'"
+        raise ValueError(msg) from exc
+    if start_sec < 0.0 or end_sec < start_sec:
+        msg = f"Rango temporal invalido en stem '{stem_id}': {start_sec}..{end_sec}"
+        raise ValueError(msg)
+    if repeat < 1:
+        msg = f"El parametro repeat debe ser >= 1 en stem '{stem_id}'"
+        raise ValueError(msg)
     return StemClip(
         stem_id=stem_id,
         start_sec=start_sec,

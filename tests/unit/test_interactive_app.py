@@ -91,3 +91,31 @@ def test_interactive_app_uses_sqlite_dj_candidates(tmp_path: Path) -> None:
     text = out.getvalue()
     assert "biblioteca SQLite" in text
     assert "custom-99" in text
+
+
+def test_interactive_flows_analyze_set_and_stems(tmp_path) -> None:
+    from mantekaseek.cli.interactive import (
+        run_interactive_analyze,
+        run_interactive_set_build,
+        run_interactive_studio_stems,
+    )
+
+    audio_dir = tmp_path / "audio"
+    audio_dir.mkdir()
+    (audio_dir / "01 - Artist - Track One [124BPM] [8A].mp3").write_bytes(b"MP3")
+    (audio_dir / "02 - Artist - Track Two [125BPM] [9A].mp3").write_bytes(b"MP3")
+    db_file = tmp_path / "inter.sqlite3"
+
+    res_a = run_interactive_analyze(audio_dir, db_path=db_file)
+    assert res_a["analyzed_count"] == 2
+
+    dj_set = run_interactive_set_build(db_path=db_file, length=2, curve="warm-up")
+    assert len(dj_set) == 2
+
+    res_s = run_interactive_studio_stems(
+        "live_loops",
+        [("drums", 0.0, 4.0, 2), ("synth", 4.0, 8.0, 1)],
+        output_format="wav",
+        output_dir=tmp_path / "out",
+    )
+    assert "proyecto=live_loops" in str(res_s["summary"])

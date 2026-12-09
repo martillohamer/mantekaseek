@@ -1569,3 +1569,41 @@ def test_render_studio_audio_with_injected_runner(tmp_path: Path) -> None:
     )
     assert res["status"] == "rendered"
     assert len(captured) == 1
+
+
+def test_render_studio_audio_with_runner(tmp_path) -> None:
+    from pathlib import Path
+
+    from mantekaseek.studio.editor import (
+        StudioOperation,
+        StudioProject,
+        render_studio_audio,
+    )
+
+    class _FfmpegRunner:
+        def __init__(self) -> None:
+            self.calls: list[list[str]] = []
+
+        def run(self, args: list[str]) -> str:
+            self.calls.append(args)
+            return ""
+
+    runner = _FfmpegRunner()
+    proj = StudioProject(
+        name="demo_mix",
+        tempo_bpm=128.0,
+        output_format="wav",
+        operations=(
+            StudioOperation(
+                kind="cut",
+                targets=("main",),
+                start_sec=0.0,
+                end_sec=1.0,
+            ),
+        ),
+    )
+    res = render_studio_audio(proj, output_dir=tmp_path, runner=runner)
+    assert res["status"] == "rendered"
+    assert Path(str(res["output_path"])).exists()
+    assert len(runner.calls) == 1
+    assert "ffmpeg" in runner.calls[0]

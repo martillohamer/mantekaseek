@@ -57,3 +57,44 @@ def test_probe_lufs_with_ffmpeg_runner(tmp_path: Path) -> None:
     sample.write_bytes(b"RIFF")
     val = probe_lufs_with_ffmpeg(sample, runner=_FakeRunner())
     assert val == -11.2
+
+
+def test_probe_audio_metadata_with_runner(tmp_path: Path) -> None:
+    import json
+
+    from mantekaseek.library.analyzer import probe_audio_metadata
+
+    class _FfprobeRunner:
+        def run(self, args: list[str]) -> str:
+            assert "ffprobe" in args
+            return json.dumps(
+                {
+                    "streams": [
+                        {
+                            "codec_type": "audio",
+                            "duration": "245.5",
+                            "bit_rate": "320000",
+                            "channels": 2,
+                        }
+                    ]
+                }
+            )
+
+    f = tmp_path / "song.mp3"
+    f.write_bytes(b"ID3")
+    info = probe_audio_metadata(f, runner=_FfprobeRunner())
+    assert info.duration_sec == 245.5
+    assert info.bitrate_kbps == 320
+    assert info.channels == 2
+
+
+def test_analyze_empty_directory(tmp_path: Path) -> None:
+    from mantekaseek.core.database import Database
+    from mantekaseek.library.analyzer import analyze_directory
+
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    db = Database(tmp_path / "empty.sqlite3")
+    db.initialize()
+    found = analyze_directory(empty_dir, db=db)
+    assert found == []
