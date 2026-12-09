@@ -43,3 +43,17 @@ def test_cli_analyze_command(tmp_path: Path) -> None:
     assert res.exit_code == 0
     assert "analizadas=1" in res.stdout
     assert "Around the World" in res.stdout
+
+
+def test_probe_lufs_with_ffmpeg_runner(tmp_path: Path) -> None:
+    from mantekaseek.library.analyzer import probe_lufs_with_ffmpeg
+
+    class _FakeRunner:
+        def run(self, args: list[str]) -> str:
+            assert "loudnorm=I=-14.0:TP=-1.0:LRA=11:print_format=json" in args
+            return '{"input_i": "-11.2", "input_tp": "-1.5"}'
+
+    sample = tmp_path / "track.wav"
+    sample.write_bytes(b"RIFF")
+    val = probe_lufs_with_ffmpeg(sample, runner=_FakeRunner())
+    assert val == -11.2

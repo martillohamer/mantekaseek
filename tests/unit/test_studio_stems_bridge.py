@@ -20,3 +20,29 @@ def test_send_stems_to_studio_builds_cut_paste_and_merge() -> None:
     assert counts["cut"] == 2
     assert counts["paste"] == 1
     assert counts["merge"] == 1
+
+
+def test_cli_studio_stems_command(tmp_path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "stem_pack",
+            "--stem",
+            "drums:0:8:2",
+            "--stem",
+            "bass:4:12:1",
+            "--format",
+            "wav",
+            "--output-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0
+    assert "proyecto=stem_pack" in res.stdout
+    assert "ops=4" in res.stdout

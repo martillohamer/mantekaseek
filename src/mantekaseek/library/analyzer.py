@@ -5,6 +5,7 @@ from pathlib import Path
 
 from mantekaseek.core.database import Database
 from mantekaseek.library.keys import key_to_camelot
+from mantekaseek.library.level_probe import FfmpegRunner, parse_loudnorm_output
 
 AUDIO_EXTENSIONS = (".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aiff")
 _CAMELOT_CYCLE = (
@@ -47,6 +48,29 @@ def _default_key_estimator(path: Path) -> str:
 def _default_lufs_probe(path: Path) -> float:
     digest = hashlib.sha256(str(path).encode("utf-8")).digest()
     return round(-14.0 + ((digest[3] % 70) - 35) / 10.0, 1)
+
+
+def probe_lufs_with_ffmpeg(
+    path: Path,
+    *,
+    runner: FfmpegRunner | None = None,
+) -> float:
+    if runner is None:
+        return _default_lufs_probe(path)
+    raw = runner.run(
+        [
+            "ffmpeg",
+            "-i",
+            str(path),
+            "-af",
+            "loudnorm=I=-14.0:TP=-1.0:LRA=11:print_format=json",
+            "-f",
+            "null",
+            "-",
+        ]
+    )
+    info = parse_loudnorm_output(path.stem, raw)
+    return info.integrated_lufs
 
 
 def _parse_artist_title(stem: str) -> tuple[str, str]:
