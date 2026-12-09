@@ -12,7 +12,13 @@ from mantekaseek.library.gain import AudioLevelInfo, calculate_safe_gain_db
 from mantekaseek.library.keys import key_to_camelot, key_to_open_key
 from mantekaseek.spotify.parser import parse_spotify_url
 
-app = typer.Typer(help="CLI de mantekaseek / martilloseek.")
+app = typer.Typer(help="CLI de mantekaseek / martilloseek.", add_completion=False)
+
+
+@app.command()
+def version() -> None:
+    """Muestra la versión de mantekaseek y sale."""
+    typer.echo(__version__)
 
 
 @app.command()
@@ -111,22 +117,18 @@ def gain_probe(
     track_id: str = typer.Option(..., "--track-id", help="Identificador de la pista"),
     loudnorm_output: str = typer.Option(..., "--loudnorm-output", help="Salida de loudnorm"),
     target_lufs: float = typer.Option(-14.0, "--target-lufs", help="LUFS objetivo"),
-    max_peak: float | None = typer.Option(None, "--max-peak", help="Techo seguro de pico en dBFS"),
-    max_peak_dbfs: float | None = typer.Option(
-        None, "--max-peak-dbfs", hidden=True, help="Alias de compatibilidad para --max-peak"
+    max_peak: float | None = typer.Option(
+        -1.0, "--max-peak", help="Techo seguro de pico en dBFS (por defecto -1.0 dBFS)"
     ),
 ) -> None:
     """Revisa niveles de audio desde la salida de loudnorm y calcula ganancia segura."""
     from mantekaseek.library.level_probe import plan_gain_from_loudnorm
 
-    resolved_max_peak = (
-        max_peak if max_peak is not None else (max_peak_dbfs if max_peak_dbfs is not None else -1.0)
-    )
     plan = plan_gain_from_loudnorm(
         track_id=track_id,
         raw_output=loudnorm_output,
         target_lufs=target_lufs,
-        max_peak_dbfs=resolved_max_peak,
+        max_peak_dbfs=max_peak,
     )
     typer.echo(
         f"track_id={plan.track_id} gain_db={plan.gain_db} "
@@ -189,8 +191,12 @@ def midi_karaoke(
     try:
         track = load_midi_karaoke_track(midi_path, karaoke_enabled=karaoke)
     except FileNotFoundError as exc:
+        # Sugerir rutas absolutas para entornos WSL/Windows
+        suggested = Path(midi_path).resolve()
         typer.secho(
-            f"Error: el archivo MIDI no existe ({midi_path})",
+            f"Error: el archivo MIDI no existe ({midi_path}). "
+            f"Sugerencia: use ruta absoluta o convierta con `wslpath`. "
+            f"Resuelto absolutamente: {suggested}",
             err=True,
             fg=typer.colors.RED,
         )
@@ -258,6 +264,16 @@ def studio_plan(
     summary = summarize_studio_project(project)
     plan = build_export_plan(project, output_dir=output_dir)
     typer.echo(f"{summary} | salida={plan['output_path']}")
+
+
+@app.command("app")
+def launch_app() -> None:
+    """Abre el modo app interactivo (presentacion, Spotify, YouTube, mezcla y estudio)."""
+    import sys
+
+    from mantekaseek.cli.interactive import run_interactive_app
+
+    run_interactive_app(input_stream=sys.stdin, output_stream=sys.stdout)
 
 
 if __name__ == "__main__":
