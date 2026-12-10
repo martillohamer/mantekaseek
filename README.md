@@ -1,14 +1,54 @@
-# MantekaSeek
+<div align="center">
 
-Herramienta en Python para gestion de biblioteca musical, construccion armonica y energetica de sets DJ y composicion de stems/loops en Mini Studio.
+# MARTILLOHAMER // MANTEKASEEK
 
-## Capacidades principales
+### Hybrid DJ Booth Engine, Camelot Set Architect & Stem-Aware Studio Bridge
 
-- **Analisis de biblioteca (`library/analyzer.py`):** escaneo de directorios, extraccion de BPM, tonalidad Camelot, mediciones LUFS (`probe_lufs_with_ffmpeg`) y metadatos con `ffprobe` (`probe_audio_metadata`) con respaldo determinista y persistencia en SQLite.
-- **Auto-Set Builder y transiciones (`dj/set_builder.py`):** armado de sesiones con curvas energeticas (`warm-up`, `peak`, `cooldown`, `journey`), compatibilidad Camelot, control de margen de BPM y reporte de transiciones (`SetTransitionReport`, `build_set_transitions`, `format_set_transition`).
-- **Puente a Mini Studio y render (`studio/stems_bridge.py`, `studio/editor.py`):** conversion de clips/stems (`StemClip`, `send_stems_to_studio`) en operaciones de linea de tiempo, plan de exportacion y renderizado (`render_studio_audio`) con soporte para `FFmpeg` y rutas `source_files`.
-- **CLI y modo interactivo (`cli/app.py`, `cli/interactive.py`):** comandos `analyze`, `set-build` y `studio-stems` (incluyendo `--dry-run`), ademas de helpers interactivos y reporte de transiciones.
+**Signature by [`@martillohamer`](https://github.com/martillohamer)** — *Built for real booths, tight phrasing, and zero-fluff audio workflows.*
 
-## Documentacion rapida
+![Python](https://img.shields.io/badge/Python-3.12%2B-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)
+![Tests](https://img.shields.io/badge/pytest-195%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
+![Lint](https://img.shields.io/badge/ruff-clean-1e1b4b?style=for-the-badge&logo=ruff&logoColor=a5b4fc)
+![Branch](https://img.shields.io/badge/branch-dev-7c2d12?style=for-the-badge&logo=git&logoColor=fdba74)
+![Engine](https://img.shields.io/badge/FFmpeg-Audio%20Pipeline-111827?style=for-the-badge&logo=ffmpeg&logoColor=f43f5e)
 
-Consulta [docs/QUICKSTART.md](docs/QUICKSTART.md) para ver ejemplos directos de uso y verificacion.
+</div>
+
+---
+
+> **MARTILLOHAMER BOOTH STANDARD:** Phrase-locked transitions (`8` / `16` / `32` bars), Camelot harmony scoring (`0-100`), contextual crate digging, live HUD telemetry, stem-aware automix (`drums`, `bass`, `melody`, `vocals`), and direct DJ-to-Studio timeline arrangement.
+
+## Core Modules
+
+| Layer | Module | Key Capabilities |
+| :--- | :--- | :--- |
+| **Set & Transitions** | `mantekaseek.dj.set_builder` | `SetTransitionReport` (`phrase_bars`, `energy_delta`, `compatibility_score`, `reason`) & `build_auto_set` |
+| **Crate Digging** | `mantekaseek.dj.mixer` | `dig_contextual_candidates` & `format_dig_candidate` with curve & used-track filtering |
+| **Hybrid Booth & Stems** | `mantekaseek.dj.booth` | `StemAutomixPlan`, `build_stem_aware_automix` & `format_stem_aware_automix` |
+| **Live Cabin HUD** | `mantekaseek.cli.interactive` | `build_live_set_hud` & `format_live_set_hud` for real-time booth monitoring |
+| **DJ-to-Studio Bridge** | `mantekaseek.studio.editor` | `build_studio_project_from_set`, `summarize_dj_arrangement` & `FFmpeg` rendering |
+| **Library Probing** | `mantekaseek.library.analyzer` | `AudioProbeInfo`, `probe_audio_metadata`, `probe_lufs_with_ffmpeg` & `analyze --summary` |
+
+## Quickstart
+
+```bash
+.venv/bin/mantekaseek analyze /path/to/music --db mantekaseek.sqlite3 --summary
+.venv/bin/mantekaseek set-build --db mantekaseek.sqlite3 --length 6 --curve journey --start-bpm 124.0 --start-camelot 8A --max-bpm-delta 4.0 --export-json set.json --export-m3u set.m3u8
+.venv/bin/mantekaseek studio-stems club_session --stem drums:0:8:2 --stem bass:4:12:1 --stem-dir /path/to/stems --format wav --tempo-bpm 128.0 --crossfade 0.5 --output-dir out --dry-run
+```
+
+## Quality
+
+```bash
+.venv/bin/ruff check src tests
+.venv/bin/ruff format --check src tests
+.venv/bin/pytest --tb=short
+```
+
+---
+
+<div align="center">
+
+**`MARTILLOHAMER // MANTEKASEEK`** — [`github.com/martillohamer`](https://github.com/martillohamer)
+
+</div>
