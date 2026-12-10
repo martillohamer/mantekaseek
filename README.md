@@ -73,3 +73,18 @@
 - `studio-render-mix`: nuevo comando MARTILLOHAMER (ver `--help` en CLI).
 
 - `dj-live-hud`: nuevo comando MARTILLOHAMER (ver `--help` en CLI).
+
+## MARTILLOHAMER Booth & Studio Commands
+
+| Comando | Rol | Uso rápido |
+| :--- | :--- | :--- |
+| `dj-export-xml` | Exporta Hot Cues / Memory Cues a Rekordbox XML y Engine DJ | `.venv/bin/mantekaseek dj-export-xml --format both` |
+| `studio-render-mix` | Planifica y renderiza transiciones con corte HPF en FFmpeg | `.venv/bin/mantekaseek studio-render-mix --track-a a.wav --track-b b.wav` |
+| `dj-live-hud` | Dashboard en vivo de cabina (fase, energía, sub-bass guard, armonía) | `.venv/bin/mantekaseek dj-live-hud --slot 2` |
+| `dj-set-audit` | Audita saltos de BPM y energía en el set | `.venv/bin/mantekaseek dj-set-audit` |
+| `studio-set-sheet` | Genera hoja Markdown con arco narrativo, pacing y mashup | `.venv/bin/mantekaseek studio-set-sheet` |
+
+### Flujo recomendado (Cabina -> Estudio -> Exportación)
+1. **Audita y estructura el set** (`dj-set-audit` / `dj-live-hud`) comprobando BPM, tonalidad Camelot y riesgo de choque de subgraves.
+2. **Prepara transiciones o stems offline** (`studio-render-mix`) aplicando corte *high-pass* y *crossfade* sincronizado al compás.
+3. **Exporta a hardware o documenta la sesión** (`dj-export-xml` para Rekordbox/Engine DJ y `studio-set-sheet` para hoja de sesión).
