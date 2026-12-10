@@ -2,6 +2,8 @@
 
 # MARTILLOHAMER // MANTEKASEEK
 
+<p align="center"><img src="assets/martillohamer-banner.svg" alt="MARTILLOHAMER // MANTEKASEEK Banner" width="100%"/></p>
+
 ### Hybrid DJ Booth Engine, Camelot Set Architect & Stem-Aware Studio Bridge
 
 **Signature by [`@martillohamer`](https://github.com/martillohamer)** — *Built for real booths, tight phrasing, and zero-fluff audio workflows.*
