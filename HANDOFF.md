@@ -13,3 +13,9 @@
 - **Puente DJ-to-Studio y HUD en vivo (`studio/editor.py`, `cli/interactive.py`):** `build_studio_project_from_set`, `summarize_dj_arrangement`, `build_live_set_hud` y `format_live_set_hud`.
 - **CLI e interactivo (`cli/app.py`, `cli/interactive.py`):** validacion estricta de `--stem`, `--stem-dir` para resolver stems reales, duracion estimada, `--dry-run` en `studio-stems`, `--summary` con deteccion de huecos en `analyze` y helpers interactivos.
 - **Pruebas y docs:** pruebas unitarias y de integracion con `FFmpeg` y SQLite, `README.md`, `HANDOFF.md` y `docs/QUICKSTART.md`.
+
+## MARTILLOHAMER Booth & Studio Suite (`f12229c`)
+- **200/200 tests** passing (`pytest --tb=short`), `ruff check` & `ruff format --check` clean.
+- **Booth & Set Modules**: `detect_sub_bass_clash`, `plan_narrative_arc`, `build_booth_cue_sheet`, `plan_loop_rescue`, `build_stem_aware_automix`, `build_live_set_hud`, `dig_contextual_candidates`.
+- **Studio Bridge & Audit**: `build_studio_project_from_set`, `audit_stem_readiness`.
+- **Visual Assets**: `assets/martillohamer-banner.svg`, `assets/martillohamer-architecture.svg`, `assets/martillohamer-telemetry.svg`.
