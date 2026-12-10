@@ -333,7 +333,17 @@ def serve_preset_viewer(
                 self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))
                 return
 
-            if parsed.path == "/api/preset":
+            if parsed.path == "/studio":
+                studio_doc = render_live_studio_client_html(
+                    default_template=str(payload["template_id"]),
+                    default_title=str(payload["title"]),
+                    default_bpm=float(str(payload["bpm"])),
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(studio_doc)
+            elif parsed.path == "/api/preset":
                 body = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -363,3 +373,315 @@ def serve_preset_viewer(
         server.serve_forever(poll_interval=0.05)
     finally:
         server.server_close()
+
+
+def render_live_studio_client_html(
+    default_template: str = "club-peak",
+    default_title: str = "MARTILLOHAMER Asturias Session",
+    default_bpm: float = 130.0,
+) -> str:
+    """Renderiza el cliente web interactivo conectado a /api/preset en tiempo real."""
+    import html as _html
+
+    init_tpl = _html.escape(default_template, quote=True)
+    init_title = _html.escape(default_title, quote=True)
+    init_bpm = f"{float(default_bpm):.1f}"
+
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MARTILLOHAMER Studio — Live /api/preset Client</title>
+  <style>
+    :root {{
+      --accent: #FF3B30;
+      --bg: #09090b;
+      --panel: #111115;
+      --panel-2: #18181f;
+      --border: #27272f;
+      --text: #f4f4f6;
+      --muted: #a1a1aa;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }}
+    .app {{
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }}
+    .topbar {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 16px 20px;
+    }}
+    .brand {{ font-weight: 800; letter-spacing: 0.08em; font-size: 13px; color: var(--accent); }}
+    .title-main {{ margin: 2px 0 0; font-size: 20px; }}
+    .status {{
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }}
+    .grid {{
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }}
+    @media (max-width: 860px) {{
+      .grid {{ grid-template-columns: 1fr; }}
+    }}
+    .card {{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }}
+    .card h2 {{ margin: 0 0 12px; font-size: 15px; }}
+    .preset-tabs {{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }}
+    .preset-btn {{
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }}
+    .preset-btn.active {{
+      background: var(--accent);
+      color: #09090b;
+      border-color: var(--accent);
+    }}
+    label {{ display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }}
+    input, textarea {{
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }}
+    textarea {{ min-height: 112px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+    .actions {{ display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }}
+    .btn-primary {{
+      background: var(--accent);
+      color: #09090b;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }}
+    .btn-secondary {{
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }}
+    .meta-row {{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }}
+    .vibe {{ color: var(--muted); font-size: 13px; margin-top: 4px; }}
+    .bpm-badge {{
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--accent);
+      white-space: nowrap;
+    }}
+    table {{ width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }}
+    th, td {{ text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }}
+    pre {{
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow: auto;
+      font-size: 12px;
+      line-height: 1.45;
+      max-height: 300px;
+    }}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="brand">MARTILLOHAMER · MANTEKESEEK</div>
+        <h1 class="title-main">Live Preset &amp; Crate Studio</h1>
+      </div>
+      <div id="status-pill" class="status">Conectando a /api/preset…</div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Controles en Tiempo Real</h2>
+        <div class="preset-tabs" id="preset-tabs">
+          <button type="button" class="preset-btn" data-preset="club-peak">club-peak</button>
+          <button type="button" class="preset-btn" data-preset="deep-warmup">deep-warmup</button>
+          <button type="button" class="preset-btn" data-preset="stem-mashup">stem-mashup</button>
+          <button type="button" class="preset-btn"
+            data-preset="showcase-card">showcase-card</button>
+        </div>
+
+        <label for="session-title">Titulo de sesion</label>
+        <input id="session-title" type="text" value="{init_title}" />
+
+        <label for="session-bpm">BPM base</label>
+        <input id="session-bpm" type="number" step="0.5" min="60" max="210" value="{init_bpm}" />
+
+        <label for="tracks-input">Pistas (una por linea: id:titulo:bpm:camelot)</label>
+        <textarea id="tracks-input">t1:Nordic Pressure:129.0:8A
+t2:Iron Hammer:130.0:9A
+t3:Cantabrian Bassline:131.0:10A</textarea>
+
+        <div class="actions">
+          <button type="button" class="btn-primary" id="apply-btn">Actualizar /api/preset</button>
+          <button type="button" class="btn-secondary" id="copy-md-btn">Copiar Markdown</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="meta-row">
+          <div>
+            <div id="preset-vibe" class="vibe">Cargando preset…</div>
+            <h2 id="preset-heading" style="margin:4px 0 0;font-size:18px;">—</h2>
+          </div>
+          <div id="preset-bpm-label" class="bpm-badge">— BPM</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>#</th><th>Track</th><th>BPM</th><th>Camelot</th></tr>
+          </thead>
+          <tbody id="tracks-tbody"></tbody>
+        </table>
+
+        <label for="md-output">Salida Markdown generada</label>
+        <pre id="md-output"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let currentTemplate = "{init_tpl}";
+    const statusEl = document.getElementById("status-pill");
+    const titleEl = document.getElementById("session-title");
+    const bpmEl = document.getElementById("session-bpm");
+    const tracksEl = document.getElementById("tracks-input");
+    const headingEl = document.getElementById("preset-heading");
+    const vibeEl = document.getElementById("preset-vibe");
+    const bpmLabelEl = document.getElementById("preset-bpm-label");
+    const tbodyEl = document.getElementById("tracks-tbody");
+    const mdEl = document.getElementById("md-output");
+
+    function syncTabStyles() {{
+      document.querySelectorAll(".preset-btn").forEach((btn) => {{
+        btn.classList.toggle("active", btn.dataset.preset === currentTemplate);
+      }});
+    }}
+
+    function parseTrackLines() {{
+      return tracksEl.value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }}
+
+    async function refreshPreset() {{
+      syncTabStyles();
+      statusEl.textContent = "Consultando /api/preset…";
+      const params = new URLSearchParams({{
+        template: currentTemplate,
+        title: titleEl.value.trim() || "MARTILLOHAMER Session",
+        bpm: String(bpmEl.value || "130.0"),
+      }});
+      for (const line of parseTrackLines()) {{
+        params.append("track", line);
+      }}
+
+      try {{
+        const res = await fetch(`/api/preset?${{params.toString()}}`);
+        if (!res.ok) {{
+          throw new Error(`HTTP ${{res.status}}`);
+        }}
+        const data = await res.json();
+        document.documentElement.style.setProperty("--accent", data.accent_hex || "#FF3B30");
+        headingEl.textContent = `${{data.title}} · ${{data.template_name}}`;
+        vibeEl.textContent = `${{data.vibe}} · ${{data.default_bars}} compases`;
+        bpmLabelEl.textContent = `${{Number(data.bpm).toFixed(1)}} BPM`;
+
+        tbodyEl.innerHTML = "";
+        for (const row of data.tracks || []) {{
+          const tr = document.createElement("tr");
+          const bpmText = Number(row.bpm).toFixed(1);
+          tr.innerHTML =
+            `<td>#${{row.position}}</td>`
+            + `<td><strong>${{row.title}}</strong> <code>${{row.id}}</code></td>`
+            + `<td>${{bpmText}}</td>`
+            + `<td><code>${{row.camelot}}</code></td>`;
+          tbodyEl.appendChild(tr);
+        }}
+
+        mdEl.textContent = data.markdown || "";
+        statusEl.textContent = `OK · ${{data.template_id}} (${{data.schema}})`;
+      }} catch (err) {{
+        statusEl.textContent = `Error: ${{err.message}}`;
+      }}
+    }}
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {{
+      btn.addEventListener("click", () => {{
+        currentTemplate = btn.dataset.preset;
+        refreshPreset();
+      }});
+    }});
+
+    document.getElementById("apply-btn").addEventListener("click", refreshPreset);
+    bpmEl.addEventListener("change", refreshPreset);
+
+    document.getElementById("copy-md-btn").addEventListener("click", async () => {{
+      if (navigator.clipboard && mdEl.textContent) {{
+        await navigator.clipboard.writeText(mdEl.textContent);
+        statusEl.textContent = "Markdown copiado al portapapeles";
+      }}
+    }});
+
+    refreshPreset();
+  </script>
+</body>
+</html>"""

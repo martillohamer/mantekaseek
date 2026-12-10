@@ -81,3 +81,44 @@ def test_serve_preset_viewer_api_and_html() -> None:
         assert "Hypnotic Warmup & Crate" in html_body
 
     th.join(timeout=3)
+
+
+def test_serve_live_studio_client_route() -> None:
+    import socket
+    import threading
+    import time
+    from urllib.error import URLError
+    from urllib.request import urlopen
+
+    from mantekaseek.studio.templates import serve_preset_viewer
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        free_port = int(sock.getsockname()[1])
+
+    th = threading.Thread(
+        target=serve_preset_viewer,
+        kwargs={
+            "host": "127.0.0.1",
+            "port": free_port,
+            "default_template": "club-peak",
+            "max_requests": 1,
+        },
+        daemon=True,
+    )
+    th.start()
+
+    url = f"http://127.0.0.1:{free_port}/studio"
+    for _ in range(30):
+        try:
+            with urlopen(url, timeout=1) as resp:
+                body = resp.read().decode("utf-8")
+                assert "Live Preset &amp; Crate Studio" in body
+                assert "/api/preset?" in body
+            break
+        except URLError:
+            time.sleep(0.05)
+    else:
+        raise AssertionError("No respondio la ruta /studio")
+
+    th.join(timeout=3)
