@@ -377,3 +377,20 @@ def test_cli_studio_render_mix_dry_run(tmp_path: Path) -> None:
     assert res.exit_code == 0
     assert "MARTILLOHAMER Studio Mix Renderer" in res.stdout
     assert "DRY-RUN" in res.stdout
+
+
+def test_cli_dj_live_hud() -> None:
+    res = runner.invoke(
+        app,
+        [
+            "dj-live-hud",
+            "--deck-a",
+            "a1:Opening Groove:126:8A",
+            "--deck-b",
+            "b1:Floor Roller:127:9A",
+            "--slot",
+            "2",
+        ],
+    )
+    assert res.exit_code == 0
+    assert "MARTILLOHAMER LIVE BOOTH HUD" in res.stdout

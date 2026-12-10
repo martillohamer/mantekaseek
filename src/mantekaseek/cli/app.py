@@ -890,5 +890,49 @@ def studio_render_mix_cmd(
     typer.echo(format_render_plan(res))
 
 
+@app.command("dj-live-hud")
+def dj_live_hud_cmd(
+    deck_a: Annotated[
+        str,
+        typer.Option("--deck-a", help="Deck activo id:titulo:bpm:camelot"),
+    ] = "a1:Acid Pulse:128:8A",
+    deck_b: Annotated[
+        str,
+        typer.Option("--deck-b", help="Siguiente deck id:titulo:bpm:camelot"),
+    ] = "b1:Peak Drive:128:8A",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM maestro de cabina")] = 128.0,
+    slot: Annotated[int, typer.Option("--slot", help="Tramo del arco narrativo (1-4)")] = 2,
+    watch: Annotated[
+        bool,
+        typer.Option("--watch", help="Refresca el HUD en bucle continuo"),
+    ] = False,
+    iterations: Annotated[int, typer.Option("--iterations", help="Numero de ciclos del HUD")] = 1,
+) -> None:
+    """Muestra el dashboard en vivo de cabina con sub-bass guard, fase y armonia."""
+    from mantekaseek.dj.live_hud import (
+        build_live_booth_snapshot,
+        format_live_booth_dashboard,
+        run_live_booth_loop,
+    )
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    def _parse(raw: str, default_id: str) -> TrackCandidateDJ:
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else default_id
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        return TrackCandidateDJ(tid, title, t_bpm, key)
+
+    ta = _parse(deck_a, "deck_a")
+    tb = _parse(deck_b, "deck_b")
+    snap = build_live_booth_snapshot(ta, tb, bpm=bpm, slot=slot)
+    if watch:
+        for frame in run_live_booth_loop(snap, iterations=max(2, iterations), interval_sec=0.2):
+            typer.echo(frame)
+    else:
+        typer.echo(format_live_booth_dashboard(snap))
+
+
 if __name__ == "__main__":
     app()
