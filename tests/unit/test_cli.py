@@ -407,3 +407,24 @@ def test_cli_studio_template() -> None:
     )
     assert res_render.exit_code == 0
     assert "Boiler Night" in res_render.stdout
+
+
+def test_cli_studio_template_output_file(tmp_path) -> None:
+    import json
+
+    out_file = tmp_path / "preset.json"
+    res = runner.invoke(
+        app,
+        [
+            "studio-template",
+            "--template",
+            "showcase-card",
+            "--json",
+            "--output",
+            str(out_file),
+        ],
+    )
+    assert res.exit_code == 0
+    assert out_file.exists()
+    parsed = json.loads(out_file.read_text(encoding="utf-8"))
+    assert parsed["template_id"] == "showcase-card"

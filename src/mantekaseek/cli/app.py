@@ -777,6 +777,10 @@ def studio_set_sheet_cmd(
     ] = None,
     title: Annotated[str, typer.Option("--title", help="Titulo de la hoja")] = "MARTILLOHAMER Set",
     bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 128.0,
+    output: Annotated[
+        str | None,
+        typer.Option("--output", "-o", help="Guarda el resultado en un archivo"),
+    ] = None,
 ) -> None:
     """Genera una hoja Markdown con arco, pacing y plan de mashup."""
     from mantekaseek.dj.mixer import TrackCandidateDJ
@@ -961,6 +965,10 @@ def studio_template_cmd(
         typer.Option("--title", help="Titulo de la presentacion"),
     ] = "MARTILLOHAMER Showcase",
     bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 128.0,
+    output: Annotated[
+        str | None,
+        typer.Option("--output", "-o", help="Guarda el resultado en un archivo"),
+    ] = None,
 ) -> None:
     """Genera vistas Markdown o payloads JSON con plantillas intercambiables."""
     from mantekaseek.dj.mixer import TrackCandidateDJ
@@ -989,7 +997,47 @@ def studio_template_cmd(
             TrackCandidateDJ("t2", "Martillohamer Peak Tool", bpm + 2.0, "9A"),
         ]
     payload = build_template_payload(template, items, title=title, bpm=bpm)
-    typer.echo(render_template_output(payload, as_json=as_json))
+    rendered = render_template_output(payload, as_json=as_json)
+    if output is not None:
+        out_path = Path(output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(rendered, encoding="utf-8")
+        typer.echo(f"Plantilla exportada en {out_path}")
+    else:
+        typer.echo(rendered)
+
+
+@app.command("studio-serve")
+def studio_serve_cmd(
+    host: Annotated[str, typer.Option("--host", help="Host de escucha")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Puerto HTTP")] = 8765,
+    template: Annotated[
+        str,
+        typer.Option("--template", "-t", help="Plantilla inicial"),
+    ] = "club-peak",
+    title: Annotated[
+        str,
+        typer.Option("--title", help="Titulo de la sesion"),
+    ] = "MARTILLOHAMER Asturias Session",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 130.0,
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+) -> None:
+    """Levanta visor HTML y endpoint /api/preset para la web app."""
+    from mantekaseek.studio.templates import parse_track_specs, serve_preset_viewer
+
+    items = parse_track_specs(tracks, default_bpm=bpm)
+    typer.echo(f"Visor MARTILLOHAMER en http://{host}:{port} (API: /api/preset)")
+    serve_preset_viewer(
+        host=host,
+        port=port,
+        default_template=template,
+        default_title=title,
+        default_bpm=bpm,
+        default_tracks=items,
+    )
 
 
 if __name__ == "__main__":

@@ -35,3 +35,49 @@ def test_list_and_build_presentation_templates() -> None:
 def test_unknown_template_raises_value_error() -> None:
     with pytest.raises(ValueError):
         build_template_payload("inexistente", [], title="Test")
+
+
+def test_serve_preset_viewer_api_and_html() -> None:
+    import socket
+    import threading
+    from urllib.request import urlopen
+
+    from mantekaseek.studio.templates import serve_preset_viewer
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        free_port = int(sock.getsockname()[1])
+
+    th = threading.Thread(
+        target=serve_preset_viewer,
+        kwargs={
+            "host": "127.0.0.1",
+            "port": free_port,
+            "default_template": "club-peak",
+            "max_requests": 2,
+        },
+        daemon=True,
+    )
+    th.start()
+    import time
+    from urllib.error import URLError
+
+    api_url = f"http://127.0.0.1:{free_port}/api/preset?template=stem-mashup"
+    for _ in range(30):
+        try:
+            with urlopen(api_url, timeout=1) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                assert data["template_id"] == "stem-mashup"
+            break
+        except URLError:
+            time.sleep(0.05)
+    else:
+        raise AssertionError("El servidor de presets no llego a responder en el puerto efimero")
+    import html as _html
+
+    html_url = f"http://127.0.0.1:{free_port}/?template=deep-warmup"
+    with urlopen(html_url, timeout=3) as resp_html:
+        html_body = _html.unescape(resp_html.read().decode("utf-8"))
+        assert "Hypnotic Warmup & Crate" in html_body
+
+    th.join(timeout=3)
