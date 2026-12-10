@@ -130,3 +130,40 @@ def test_cli_studio_stems_dry_run_shows_clips_and_ffmpeg_cmd(tmp_path) -> None:
     assert "clip 1: drums [0.00s..4.00s] x2" in res.stdout
     assert "clip 2: bass [2.00s..6.00s] x1" in res.stdout
     assert "dry_run_cmd: ffmpeg" in res.stdout
+
+
+def test_cli_studio_stems_resolves_stem_dir_and_duration(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    stems_dir = tmp_path / "stems"
+    stems_dir.mkdir()
+    drums_file = stems_dir / "drums.wav"
+    bass_file = stems_dir / "bass.flac"
+    drums_file.write_bytes(b"RIFF")
+    bass_file.write_bytes(b"fLaC")
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "live_set",
+            "--stem",
+            "drums:0:4:2",
+            "--stem",
+            "bass:2:6:1",
+            "--stem-dir",
+            str(stems_dir),
+            "--crossfade",
+            "0.5",
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--dry-run",
+        ],
+    )
+    assert res.exit_code == 0
+    assert "duracion_estimada=11.50s" in res.stdout
+    assert str(drums_file) in res.stdout
+    assert str(bass_file) in res.stdout

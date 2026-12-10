@@ -400,6 +400,30 @@ def _parse_stem_spec(spec: str):
     )
 
 
+def _resolve_stem_source_files(stem_ids: list[str], stem_dir: Path | None) -> dict[str, str]:
+    if stem_dir is None or not stem_dir.is_dir():
+        return {}
+    exts = (".wav", ".flac", ".mp3", ".ogg", ".m4a", ".aiff")
+    resolved: dict[str, str] = {}
+    for stem_id in stem_ids:
+        for ext in exts:
+            candidate = stem_dir / f"{stem_id}{ext}"
+            if candidate.is_file():
+                resolved[stem_id] = str(candidate)
+                break
+    return resolved
+
+
+def _estimate_clips_duration_sec(clips: list, crossfade_sec: float) -> float:
+    if not clips:
+        return 0.0
+    total = sum(max(0.0, clip.end_sec - clip.start_sec) * clip.repeat for clip in clips)
+    if len(clips) > 1 and crossfade_sec > 0.0:
+        overlap = crossfade_sec * (len(clips) - 1)
+        total = max(0.0, total - overlap)
+    return round(total, 2)
+
+
 @app.command("studio-stems")
 def studio_stems_cmd(
     project_name: Annotated[str, typer.Argument(..., help="Nombre del proyecto de stems")],
@@ -407,6 +431,10 @@ def studio_stems_cmd(
         list[str],
         typer.Option("--stem", help="Stem en formato id[:start[:end[:repeat]]]"),
     ],
+    stem_dir: Annotated[
+        Path | None,
+        typer.Option("--stem-dir", help="Carpeta con archivos de stems para resolver rutas reales"),
+    ] = None,
     output_format: Annotated[
         str,
         typer.Option("--format", help="Formato de salida (wav, mp3, flac)"),
@@ -450,14 +478,23 @@ def studio_stems_cmd(
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
 
-    typer.echo(f"{summarize_studio_project(project)} | salida={plan['output_path']}")
+    source_files = _resolve_stem_source_files([c.stem_id for c in clips], stem_dir)
+    est_dur = _estimate_clips_duration_sec(clips, crossfade_sec)
+    typer.echo(
+        f"{summarize_studio_project(project)} | duracion_estimada={est_dur:.2f}s "
+        f"| salida={plan['output_path']}"
+    )
     if dry_run:
         for idx, clip in enumerate(clips, start=1):
             typer.echo(
                 f"clip {idx}: {clip.stem_id} "
                 f"[{clip.start_sec:.2f}s..{clip.end_sec:.2f}s] x{clip.repeat}"
             )
-        ff_cmd = build_ffmpeg_studio_command(project, output_path=plan["output_path"])
+        ff_cmd = build_ffmpeg_studio_command(
+            project,
+            output_path=plan["output_path"],
+            source_files=source_files or None,
+        )
         typer.echo(f"dry_run_cmd: {' '.join(ff_cmd)}")
 
 
