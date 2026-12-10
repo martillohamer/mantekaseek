@@ -332,3 +332,25 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     )
     assert r9.exit_code == 0
     assert "# Oviedo" in r9.stdout
+
+
+def test_cli_dj_export_xml(tmp_path: Path) -> None:
+    out_xml = tmp_path / "booth_export.xml"
+    res = runner.invoke(
+        app,
+        [
+            "dj-export-xml",
+            "--track",
+            "t1:Intro Track:126:8A",
+            "--track",
+            "t2:Peak Track:128:9A",
+            "--format",
+            "both",
+            "--output",
+            str(out_xml),
+        ],
+    )
+    assert res.exit_code == 0
+    assert "Exportacion DJ completada" in res.stdout
+    assert out_xml.exists()
+    assert out_xml.with_suffix(".engine.json").exists()

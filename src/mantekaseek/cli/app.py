@@ -809,5 +809,46 @@ def studio_set_sheet_cmd(
     typer.echo(format_session_markdown(sheet))
 
 
+@app.command("dj-export-xml")
+def dj_export_xml_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    output: Annotated[
+        str,
+        typer.Option("--output", "-o", help="Ruta del archivo XML/JSON de salida"),
+    ] = "martillohamer_set.xml",
+    fmt: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Formato: rekordbox, engine o both"),
+    ] = "rekordbox",
+    playlist: Annotated[
+        str,
+        typer.Option("--playlist", help="Nombre de la playlist exportada"),
+    ] = "MARTILLOHAMER Set",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base por defecto")] = 128.0,
+) -> None:
+    """Exporta el set con Hot Cues y Beatgrids a Rekordbox XML / Engine DJ."""
+    from mantekaseek.dj.exporter import export_set_package, format_export_summary
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"x{idx}"
+        t_title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, t_title, t_bpm, key))
+    if not items:
+        items = [
+            TrackCandidateDJ("x1", "Warmup & Groove", bpm, "8A"),
+            TrackCandidateDJ("x2", "Peak Weapon", bpm + 2.0, "9A"),
+        ]
+    summary = export_set_package(items, output_path=output, fmt=fmt, playlist_name=playlist)
+    typer.echo(format_export_summary(summary))
+
+
 if __name__ == "__main__":
     app()
