@@ -91,3 +91,21 @@ def test_cli_set_build_from_sqlite_and_interactive_report(tmp_path) -> None:
     assert len(report_data["tracks"]) == 2
     assert len(report_data["transitions"]) == 1
     assert len(report_data["formatted_transitions"]) == 1
+
+
+def test_build_set_transitions_phrase_energy_and_score() -> None:
+    ordered_set = [
+        TrackCandidateDJ("1", "A", 124.0, "8A"),
+        TrackCandidateDJ("2", "B", 128.5, "2B"),
+    ]
+    reports = build_set_transitions(ordered_set)
+    assert len(reports) == 1
+    rep = reports[0]
+    assert rep.compatible is False
+    assert rep.phrase_bars == 8
+    assert rep.energy_delta > 0.0
+    assert 0 <= rep.compatibility_score <= 55
+    assert "choque armonico" in rep.reason
+    formatted = format_set_transition(rep)
+    assert "frase=8c" in formatted
+    assert "score=" in formatted

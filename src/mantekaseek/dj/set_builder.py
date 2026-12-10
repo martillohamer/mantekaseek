@@ -16,6 +16,10 @@ class SetTransitionReport:
     harmonic_relation: str
     compatible: bool
     mix_suggestion: str
+    phrase_bars: int = 16
+    energy_delta: float = 0.0
+    compatibility_score: int = 100
+    reason: str = ""
 
 
 def _parse_camelot(code: str) -> tuple[int, str] | None:
@@ -71,6 +75,48 @@ def _suggest_mix_action(bpm_delta: float, relation: str, compatible: bool) -> st
     return "transicion con loop corto o echo-out por diferencia amplia de BPM"
 
 
+def _compute_phrase_and_energy(
+    prev: TrackCandidateDJ,
+    curr: TrackCandidateDJ,
+    bpm_delta: float,
+    relation: str,
+    compatible: bool,
+) -> tuple[int, float, int, str]:
+    abs_delta = abs(bpm_delta)
+    if not compatible:
+        phrase_bars = 8
+    elif abs_delta >= 4.0:
+        phrase_bars = 32
+    else:
+        phrase_bars = 16
+
+    parsed_prev = _parse_camelot(prev.camelot)
+    parsed_curr = _parse_camelot(curr.camelot)
+    modal_shift = 0.0
+    if parsed_prev is not None and parsed_curr is not None and parsed_prev[1] != parsed_curr[1]:
+        modal_shift = 0.3 if parsed_curr[1] == "B" else -0.3
+
+    energy_delta = round(max(-3.0, min(3.0, bpm_delta * 0.25 + modal_shift)), 2)
+
+    score = 100
+    if not compatible:
+        score -= 45
+    elif relation != "misma clave":
+        score -= 10
+    score -= min(35, int(round(abs_delta * 7.0)))
+    score -= min(15, int(round(abs(energy_delta) * 5.0)))
+    score = max(0, min(100, score))
+
+    if not compatible:
+        reason = f"choque armonico ({relation}) con delta {bpm_delta:+.1f} BPM"
+    elif abs_delta <= 1.5 and relation in ("misma clave", "subida de quinta (+1)"):
+        reason = f"encaje fluido ({relation}) y paso de BPM controlado ({bpm_delta:+.1f})"
+    else:
+        reason = f"transicion {relation} con variacion energetica {energy_delta:+.2f}"
+
+    return phrase_bars, energy_delta, score, reason
+
+
 def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionReport]:
     if len(dj_set) < 2:
         return []
@@ -79,6 +125,9 @@ def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionR
         delta = round(curr.bpm - prev.bpm, 2)
         relation, is_compat = _describe_camelot_relation(prev.camelot, curr.camelot)
         suggestion = _suggest_mix_action(delta, relation, is_compat)
+        phrase_bars, energy_delta, score, reason = _compute_phrase_and_energy(
+            prev, curr, delta, relation, is_compat
+        )
         reports.append(
             SetTransitionReport(
                 from_track_id=prev.track_id,
@@ -89,6 +138,10 @@ def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionR
                 harmonic_relation=relation,
                 compatible=is_compat,
                 mix_suggestion=suggestion,
+                phrase_bars=phrase_bars,
+                energy_delta=energy_delta,
+                compatibility_score=score,
+                reason=reason,
             )
         )
     return reports
@@ -99,7 +152,9 @@ def format_set_transition(report: SetTransitionReport) -> str:
     return (
         f"transicion {report.from_track_id}->{report.to_track_id}: "
         f"{report.from_camelot} -> {report.to_camelot} ({report.harmonic_relation}) | "
-        f"delta_bpm={sign}{report.bpm_delta:.1f} | sugerencia: {report.mix_suggestion}"
+        f"delta_bpm={sign}{report.bpm_delta:.1f} | frase={report.phrase_bars}c | "
+        f"energia={report.energy_delta:+.2f} | score={report.compatibility_score}/100 | "
+        f"sugerencia: {report.mix_suggestion}"
     )
 
 
