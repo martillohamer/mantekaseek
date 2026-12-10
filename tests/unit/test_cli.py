@@ -301,3 +301,27 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     )
     assert r6.exit_code == 0
     assert "stem bass+drums swap" in r6.stdout
+
+    r7 = runner.invoke(
+        app,
+        [
+            "studio-mashup",
+            "--inst-id",
+            "i1",
+            "--inst-bpm",
+            "126",
+            "--inst-key",
+            "8A",
+            "--voc-id",
+            "v1",
+            "--voc-bpm",
+            "126",
+            "--voc-key",
+            "8A",
+        ],
+    )
+    assert r7.exit_code == 0
+    assert "mashup i1+v1" in r7.stdout
+    r8 = runner.invoke(app, ["dj-set-audit", "--track", "a:A:126:8A", "--track", "b:B:132:9A"])
+    assert r8.exit_code == 0
+    assert "#1->2 [WARN]" in r8.stdout

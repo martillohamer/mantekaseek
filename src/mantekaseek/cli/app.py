@@ -722,5 +722,52 @@ def dj_floor_mix_cmd(
     typer.echo(format_floor_transition(predict_floor_transition(t1, t2, phase=phase)))
 
 
+@app.command("studio-mashup")
+def studio_mashup_cmd(
+    inst_id: Annotated[str, typer.Option("--inst-id", help="ID pista instrumental")] = "inst_a",
+    inst_bpm: Annotated[float, typer.Option("--inst-bpm", help="BPM instrumental")] = 126.0,
+    inst_key: Annotated[str, typer.Option("--inst-key", help="Camelot instrumental")] = "8A",
+    voc_id: Annotated[str, typer.Option("--voc-id", help="ID pista vocal")] = "voc_b",
+    voc_bpm: Annotated[float, typer.Option("--voc-bpm", help="BPM vocal")] = 126.0,
+    voc_key: Annotated[str, typer.Option("--voc-key", help="Camelot vocal")] = "8A",
+    intro_bars: Annotated[int, typer.Option("--intro-bars", help="Compases de entrada")] = 16,
+) -> None:
+    """Genera un plano de mashup con ajuste de pitch y receta de stems."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.stems_bridge import format_mashup_blueprint, plan_mashup_blueprint
+
+    t_inst = TrackCandidateDJ(inst_id, inst_id, inst_bpm, inst_key)
+    t_voc = TrackCandidateDJ(voc_id, voc_id, voc_bpm, voc_key)
+    typer.echo(format_mashup_blueprint(plan_mashup_blueprint(t_inst, t_voc, intro_bars=intro_bars)))
+
+
+@app.command("dj-set-audit")
+def dj_set_audit_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 126.0,
+) -> None:
+    """Audita saltos de BPM y energia entre pistas consecutivas de un set."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import audit_set_pacing, format_set_pacing
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"p{idx}"
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, title, t_bpm, key))
+    if len(items) < 2:
+        items = [
+            TrackCandidateDJ("p1", "One", bpm, "8A"),
+            TrackCandidateDJ("p2", "Two", bpm + 6.0, "9A"),
+        ]
+    typer.echo(format_set_pacing(audit_set_pacing(items, bpm=bpm)))
+
+
 if __name__ == "__main__":
     app()
