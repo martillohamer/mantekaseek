@@ -109,11 +109,21 @@ def build_template_payload(
             f"{row['bpm']:.1f} | `{row['camelot']}` |"
         )
 
+    phase_defaults = {
+        "intro": "Apertura atmosférica, ajuste de ganancia y entrada limpia de percusión.",
+        "warmup": "Construcción progresiva del groove y transición armónica Camelot.",
+        "build": "Aumento de tensión rítmica, filtros progresivos y preparación de drop.",
+        "peak": "Máxima presión en pista, control HPF estricto en bajos y clímax.",
+        "cooldown": "Liberación controlada de energía manteniendo la cohesión tonal.",
+        "outro": "Cierre limpio en compás, mezcla larga y salida sin cortes bruscos.",
+    }
     md_lines.extend(["", "## Arco Narrativo Sugerido", ""])
     for seg in arc:
-        phase = getattr(seg, "phase", "FLOW")
+        phase = str(getattr(seg, "phase", "FLOW"))
         energy = getattr(seg, "target_energy", 75)
-        focus = getattr(seg, "focus", "")
+        focus = str(getattr(seg, "focus", "")).strip() or phase_defaults.get(
+            phase.lower(), "Transición controlada y balance espectral."
+        )
         md_lines.append(f"- **{phase}** (`{energy}%` energía): {focus}")
 
     if pacing is not None:
