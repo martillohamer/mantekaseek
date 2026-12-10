@@ -931,3 +931,64 @@ def render_studio_audio(
         return {"status": "rendered", "output_path": str(out_path), "command": cmd}
     out_path.write_bytes(b"FALLBACK_AUDIO")
     return {"status": "rendered", "output_path": str(out_path), "command": cmd}
+
+
+def build_studio_project_from_set(
+    dj_set: list,
+    *,
+    project_name: str = "dj_arrangement",
+    output_format: str = "wav",
+    default_phrase_bars: int = 16,
+    beats_per_bar: int = 4,
+) -> StudioProject:
+    """Convierte un set ordenado de pistas DJ en un StudioProject con cortes y mezcla."""
+    from mantekaseek.dj.set_builder import build_set_transitions
+
+    if not dj_set:
+        return StudioProject(
+            name=project_name,
+            tempo_bpm=128.0,
+            output_format=output_format,
+            operations=(),
+        )
+
+    avg_bpm = round(sum(float(track.bpm) for track in dj_set) / len(dj_set), 2)
+    project = StudioProject(
+        name=project_name,
+        tempo_bpm=avg_bpm if avg_bpm > 0 else 128.0,
+        output_format=output_format,
+        operations=(),
+    )
+
+    transitions = build_set_transitions(dj_set)
+    bars_per_track = max(4, int(default_phrase_bars))
+    sec_per_beat = 60.0 / project.tempo_bpm
+    track_span_sec = round(bars_per_track * beats_per_bar * sec_per_beat, 3)
+
+    cursor_sec = 0.0
+    for idx, track in enumerate(dj_set):
+        bars = (
+            transitions[idx - 1].phrase_bars
+            if idx > 0 and idx - 1 < len(transitions)
+            else bars_per_track
+        )
+        span_sec = round(max(4, bars) * beats_per_bar * sec_per_beat, 3)
+        start_sec = cursor_sec if idx == 0 else round(max(0.0, cursor_sec - sec_per_beat * 4), 3)
+        end_sec = round(start_sec + span_sec, 3)
+        project = cut_segment(project, track.track_id, start_sec, end_sec)
+        if idx > 0:
+            prev_track = dj_set[idx - 1]
+            project = paste_segment(project, track.track_id, start_sec)
+            project = merge_tracks(
+                project, (prev_track.track_id, track.track_id), crossfade_sec=0.5
+            )
+        cursor_sec = round(start_sec + max(track_span_sec * 0.5, span_sec), 3)
+
+    return project
+
+
+def summarize_dj_arrangement(project: StudioProject) -> str:
+    return (
+        f"arreglo={project.name} | bpm={project.tempo_bpm:.1f} | "
+        f"ops={len(project.operations)} | formato={project.output_format}"
+    )

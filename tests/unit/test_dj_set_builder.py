@@ -109,3 +109,24 @@ def test_build_set_transitions_phrase_energy_and_score() -> None:
     formatted = format_set_transition(rep)
     assert "frase=8c" in formatted
     assert "score=" in formatted
+
+
+def test_build_studio_project_from_set_and_summary() -> None:
+    from mantekaseek.studio.editor import (
+        build_studio_project_from_set,
+        summarize_dj_arrangement,
+    )
+
+    ordered_set = [
+        TrackCandidateDJ("t1", "Opener", 124.0, "8A"),
+        TrackCandidateDJ("t2", "Build", 125.0, "9A"),
+        TrackCandidateDJ("t3", "Peak", 126.0, "9A"),
+    ]
+    proj = build_studio_project_from_set(ordered_set, project_name="club_set", output_format="flac")
+    assert proj.name == "club_set"
+    assert proj.output_format == "flac"
+    assert proj.tempo_bpm == 125.0
+    assert len(proj.operations) >= 6
+    summary = summarize_dj_arrangement(proj)
+    assert "arreglo=club_set" in summary
+    assert "bpm=125.0" in summary
