@@ -67,3 +67,9 @@
 **`MARTILLOHAMER // MANTEKASEEK`** — [`github.com/martillohamer`](https://github.com/martillohamer)
 
 </div>
+
+- `dj-export-xml`: nuevo comando MARTILLOHAMER (ver `--help` en CLI).
+
+- `studio-render-mix`: nuevo comando MARTILLOHAMER (ver `--help` en CLI).
+
+- `dj-live-hud`: nuevo comando MARTILLOHAMER (ver `--help` en CLI).
