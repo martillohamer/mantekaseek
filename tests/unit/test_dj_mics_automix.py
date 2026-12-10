@@ -109,3 +109,24 @@ def test_plan_automix_transition_respects_auto_mix_state() -> None:
     chosen = plan_automix_transition(on_booth, candidates)
     assert chosen is not None
     assert chosen.track_id == "t_top"
+
+
+def test_build_and_format_stem_aware_automix() -> None:
+    from mantekaseek.dj.booth import build_stem_aware_automix, format_stem_aware_automix
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    t1 = TrackCandidateDJ("a1", "Groove A", 125.0, "8A")
+    t2 = TrackCandidateDJ("a2", "Groove B", 125.5, "9A")
+    t3 = TrackCandidateDJ("a3", "Clash C", 126.0, "2B")
+
+    smooth = build_stem_aware_automix(t1, t2, phrase_bars=16, bpm=125.0)
+    assert smooth.swap_bass_on_bar == 8
+    assert "bass" in smooth.active_stems_incoming
+    assert "bass" in smooth.muted_stems_outgoing
+    line = format_stem_aware_automix(smooth)
+    assert "stem_automix a1->a2:" in line
+    assert "swap_bass_bar=8" in line
+
+    clash = build_stem_aware_automix(t1, t3, phrase_bars=8, bpm=125.0)
+    assert clash.active_stems_incoming == ("drums", "bass")
+    assert "vocals" in clash.muted_stems_outgoing
