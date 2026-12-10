@@ -699,5 +699,115 @@ def dj_cue_sheet_cmd(
     typer.echo(format_booth_cue_sheet(build_booth_cue_sheet(items, bpm=bpm)))
 
 
+@app.command("dj-floor-mix")
+def dj_floor_mix_cmd(
+    from_bpm: Annotated[float, typer.Option("--from-bpm", help="BPM pista saliente")] = 128.0,
+    from_key: Annotated[str, typer.Option("--from-key", help="Camelot pista saliente")] = "8A",
+    to_bpm: Annotated[float, typer.Option("--to-bpm", help="BPM pista entrante")] = 128.0,
+    to_key: Annotated[str, typer.Option("--to-key", help="Camelot pista entrante")] = "9A",
+    phase: Annotated[
+        str,
+        typer.Option("--phase", help="Fase de pista (warm-up, build, peak, valley, climax, outro)"),
+    ] = "peak",
+) -> None:
+    """Sugiere la tecnica de mezcla ideal segun fase de pista, BPM y Camelot."""
+    from mantekaseek.dj.mixer import (
+        TrackCandidateDJ,
+        format_floor_transition,
+        predict_floor_transition,
+    )
+
+    t1 = TrackCandidateDJ("deck_a", "Outgoing", from_bpm, from_key)
+    t2 = TrackCandidateDJ("deck_b", "Incoming", to_bpm, to_key)
+    typer.echo(format_floor_transition(predict_floor_transition(t1, t2, phase=phase)))
+
+
+@app.command("studio-mashup")
+def studio_mashup_cmd(
+    inst_id: Annotated[str, typer.Option("--inst-id", help="ID pista instrumental")] = "inst_a",
+    inst_bpm: Annotated[float, typer.Option("--inst-bpm", help="BPM instrumental")] = 126.0,
+    inst_key: Annotated[str, typer.Option("--inst-key", help="Camelot instrumental")] = "8A",
+    voc_id: Annotated[str, typer.Option("--voc-id", help="ID pista vocal")] = "voc_b",
+    voc_bpm: Annotated[float, typer.Option("--voc-bpm", help="BPM vocal")] = 126.0,
+    voc_key: Annotated[str, typer.Option("--voc-key", help="Camelot vocal")] = "8A",
+    intro_bars: Annotated[int, typer.Option("--intro-bars", help="Compases de entrada")] = 16,
+) -> None:
+    """Genera un plano de mashup con ajuste de pitch y receta de stems."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.stems_bridge import format_mashup_blueprint, plan_mashup_blueprint
+
+    t_inst = TrackCandidateDJ(inst_id, inst_id, inst_bpm, inst_key)
+    t_voc = TrackCandidateDJ(voc_id, voc_id, voc_bpm, voc_key)
+    typer.echo(format_mashup_blueprint(plan_mashup_blueprint(t_inst, t_voc, intro_bars=intro_bars)))
+
+
+@app.command("dj-set-audit")
+def dj_set_audit_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 126.0,
+) -> None:
+    """Audita saltos de BPM y energia entre pistas consecutivas de un set."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import audit_set_pacing, format_set_pacing
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"p{idx}"
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, title, t_bpm, key))
+    if len(items) < 2:
+        items = [
+            TrackCandidateDJ("p1", "One", bpm, "8A"),
+            TrackCandidateDJ("p2", "Two", bpm + 6.0, "9A"),
+        ]
+    typer.echo(format_set_pacing(audit_set_pacing(items, bpm=bpm)))
+
+
+@app.command("studio-set-sheet")
+def studio_set_sheet_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    title: Annotated[str, typer.Option("--title", help="Titulo de la hoja")] = "MARTILLOHAMER Set",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 128.0,
+) -> None:
+    """Genera una hoja Markdown con arco, pacing y plan de mashup."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.stems_bridge import (
+        build_session_markdown,
+        format_mashup_blueprint,
+        format_session_markdown,
+        plan_mashup_blueprint,
+    )
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"s{idx}"
+        t_title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, t_title, t_bpm, key))
+    if not items:
+        items = [
+            TrackCandidateDJ("s1", "Opener", bpm, "8A"),
+            TrackCandidateDJ("s2", "Peak", bpm + 1.0, "9A"),
+        ]
+    m_sum = (
+        format_mashup_blueprint(plan_mashup_blueprint(items[0], items[1]))
+        if len(items) >= 2
+        else "sin par para mashup"
+    )
+    sheet = build_session_markdown(items, title=title, bpm=bpm, mashup_summary=m_sum)
+    typer.echo(format_session_markdown(sheet))
+
+
 if __name__ == "__main__":
     app()

@@ -9,7 +9,7 @@
 **Signature by [`@martillohamer`](https://github.com/martillohamer)** — *Built for real booths, tight phrasing, and zero-fluff audio workflows.*
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)
-![Tests](https://img.shields.io/badge/pytest-195%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
+![Tests](https://img.shields.io/badge/pytest-205%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
 ![Lint](https://img.shields.io/badge/ruff-clean-1e1b4b?style=for-the-badge&logo=ruff&logoColor=a5b4fc)
 ![Branch](https://img.shields.io/badge/branch-dev-7c2d12?style=for-the-badge&logo=git&logoColor=fdba74)
 ![Engine](https://img.shields.io/badge/FFmpeg-Audio%20Pipeline-111827?style=for-the-badge&logo=ffmpeg&logoColor=f43f5e)
@@ -46,6 +46,11 @@
 .venv/bin/mantekaseek set-build --db mantekaseek.sqlite3 --length 6 --curve journey --start-bpm 124.0 --start-camelot 8A --max-bpm-delta 4.0 --export-json set.json --export-m3u set.m3u8
 .venv/bin/mantekaseek studio-stems club_session --stem drums:0:8:2 --stem bass:4:12:1 --stem-dir /path/to/stems --format wav --tempo-bpm 128.0 --crossfade 0.5 --output-dir out --dry-run
 ```
+
+
+.venv/bin/mantekaseek dj-cue-sheet --track t1:Intro:126:8A --track t2:Peak:128:9A
+.venv/bin/mantekaseek dj-floor-mix --from-bpm 128 --from-key 8A --to-bpm 128 --to-key 9A --phase peak
+.venv/bin/mantekaseek studio-set-sheet --title "MARTILLOHAMER Club Set" --bpm 128
 
 ## Quality
 

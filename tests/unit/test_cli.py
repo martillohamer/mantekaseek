@@ -282,3 +282,53 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     )
     assert r5.exit_code == 0
     assert "#01 [c1] Intro" in r5.stdout
+
+    r6 = runner.invoke(
+        app,
+        [
+            "dj-floor-mix",
+            "--from-bpm",
+            "128",
+            "--from-key",
+            "8A",
+            "--to-bpm",
+            "128",
+            "--to-key",
+            "9A",
+            "--phase",
+            "peak",
+        ],
+    )
+    assert r6.exit_code == 0
+    assert "stem bass+drums swap" in r6.stdout
+
+    r7 = runner.invoke(
+        app,
+        [
+            "studio-mashup",
+            "--inst-id",
+            "i1",
+            "--inst-bpm",
+            "126",
+            "--inst-key",
+            "8A",
+            "--voc-id",
+            "v1",
+            "--voc-bpm",
+            "126",
+            "--voc-key",
+            "8A",
+        ],
+    )
+    assert r7.exit_code == 0
+    assert "mashup i1+v1" in r7.stdout
+    r8 = runner.invoke(app, ["dj-set-audit", "--track", "a:A:126:8A", "--track", "b:B:132:9A"])
+    assert r8.exit_code == 0
+    assert "#1->2 [WARN]" in r8.stdout
+
+    r9 = runner.invoke(
+        app,
+        ["studio-set-sheet", "--title", "Oviedo", "--track", "a:A:128:8A", "--track", "b:B:129:9A"],
+    )
+    assert r9.exit_code == 0
+    assert "# Oviedo" in r9.stdout

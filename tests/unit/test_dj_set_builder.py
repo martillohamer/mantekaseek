@@ -157,3 +157,19 @@ def test_build_and_format_booth_cue_sheet() -> None:
     rendered = format_booth_cue_sheet(sheet)
     assert "#01 [c1] Cue One" in rendered
     assert "#02 [c2] Cue Two" in rendered
+
+
+def test_audit_and_format_set_pacing() -> None:
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import audit_set_pacing, format_set_pacing
+
+    tracks = [
+        TrackCandidateDJ("s1", "S1", 126.0, "8A"),
+        TrackCandidateDJ("s2", "S2", 126.5, "9A"),
+        TrackCandidateDJ("s3", "S3", 133.0, "10A"),
+    ]
+    alerts = audit_set_pacing(tracks)
+    assert len(alerts) == 2
+    assert alerts[0].verdict == "SMOOTH"
+    assert alerts[1].verdict == "WARN"
+    assert "#2->3 [WARN]" in format_set_pacing(alerts)

@@ -358,3 +358,48 @@ def format_booth_cue_sheet(entries: list[BoothCueEntry]) -> str:
         for e in entries
     ]
     return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class SetPacingAlert:
+    from_slot: int
+    to_slot: int
+    bpm_delta: float
+    energy_delta: int
+    verdict: str
+    note: str
+
+
+def audit_set_pacing(dj_set: list[object], *, bpm: float = 128.0) -> list[SetPacingAlert]:
+    if len(dj_set) < 2:
+        return []
+    alerts: list[SetPacingAlert] = []
+    for idx in range(len(dj_set) - 1):
+        a, b = dj_set[idx], dj_set[idx + 1]
+        b1 = float(getattr(a, "bpm", bpm))
+        b2 = float(getattr(b, "bpm", bpm))
+        e1 = int(getattr(a, "energy", 50 + idx * 5))
+        e2 = int(getattr(b, "energy", 50 + (idx + 1) * 5))
+        d_bpm = round(b2 - b1, 2)
+        d_eng = e2 - e1
+        if abs(d_bpm) > 4.0 or abs(d_eng) > 25:
+            verdict, note = (
+                "WARN",
+                "salto brusco de BPM o energia; considera loop o transicion corta",
+            )
+        else:
+            verdict, note = "SMOOTH", "progresion estable en tempo y dinamica"
+        alerts.append(SetPacingAlert(idx + 1, idx + 2, d_bpm, d_eng, verdict, note))
+    return alerts
+
+
+def format_set_pacing(alerts: list[SetPacingAlert]) -> str:
+    if not alerts:
+        return "pacing: sin pares suficientes"
+    return "\n".join(
+        (
+            f"#{a.from_slot}->{a.to_slot} [{a.verdict}]: "
+            f"dBPM={a.bpm_delta:+.2f} | dEnergy={a.energy_delta:+d} | {a.note}"
+        )
+        for a in alerts
+    )
