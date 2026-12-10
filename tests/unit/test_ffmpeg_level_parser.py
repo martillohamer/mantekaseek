@@ -96,7 +96,7 @@ def test_cli_gain_probe_from_loudnorm_json() -> None:
             payload,
             "--target-lufs",
             "-14.0",
-            "--max-peak-dbfs",
+            "--max-peak",
             "-1.0",
         ],
     )

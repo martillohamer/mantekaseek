@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Annotated
 
@@ -12,7 +13,13 @@ from mantekaseek.library.gain import AudioLevelInfo, calculate_safe_gain_db
 from mantekaseek.library.keys import key_to_camelot, key_to_open_key
 from mantekaseek.spotify.parser import parse_spotify_url
 
-app = typer.Typer(help="CLI de mantekaseek / martilloseek.")
+app = typer.Typer(help="CLI de mantekaseek / martilloseek.", add_completion=False)
+
+
+@app.command()
+def version() -> None:
+    """Muestra la versión de mantekaseek y sale."""
+    typer.echo(__version__)
 
 
 @app.command()
@@ -111,22 +118,18 @@ def gain_probe(
     track_id: str = typer.Option(..., "--track-id", help="Identificador de la pista"),
     loudnorm_output: str = typer.Option(..., "--loudnorm-output", help="Salida de loudnorm"),
     target_lufs: float = typer.Option(-14.0, "--target-lufs", help="LUFS objetivo"),
-    max_peak: float | None = typer.Option(None, "--max-peak", help="Techo seguro de pico en dBFS"),
-    max_peak_dbfs: float | None = typer.Option(
-        None, "--max-peak-dbfs", hidden=True, help="Alias de compatibilidad para --max-peak"
+    max_peak: float | None = typer.Option(
+        -1.0, "--max-peak", help="Techo seguro de pico en dBFS (por defecto -1.0 dBFS)"
     ),
 ) -> None:
     """Revisa niveles de audio desde la salida de loudnorm y calcula ganancia segura."""
     from mantekaseek.library.level_probe import plan_gain_from_loudnorm
 
-    resolved_max_peak = (
-        max_peak if max_peak is not None else (max_peak_dbfs if max_peak_dbfs is not None else -1.0)
-    )
     plan = plan_gain_from_loudnorm(
         track_id=track_id,
         raw_output=loudnorm_output,
         target_lufs=target_lufs,
-        max_peak_dbfs=resolved_max_peak,
+        max_peak_dbfs=max_peak,
     )
     typer.echo(
         f"track_id={plan.track_id} gain_db={plan.gain_db} "
@@ -189,8 +192,12 @@ def midi_karaoke(
     try:
         track = load_midi_karaoke_track(midi_path, karaoke_enabled=karaoke)
     except FileNotFoundError as exc:
+        # Sugerir rutas absolutas para entornos WSL/Windows
+        suggested = Path(midi_path).resolve()
         typer.secho(
-            f"Error: el archivo MIDI no existe ({midi_path})",
+            f"Error: el archivo MIDI no existe ({midi_path}). "
+            f"Sugerencia: use ruta absoluta o convierta con `wslpath`. "
+            f"Resuelto absolutamente: {suggested}",
             err=True,
             fg=typer.colors.RED,
         )
@@ -258,6 +265,438 @@ def studio_plan(
     summary = summarize_studio_project(project)
     plan = build_export_plan(project, output_dir=output_dir)
     typer.echo(f"{summary} | salida={plan['output_path']}")
+
+
+@app.command("app")
+def launch_app() -> None:
+    """Abre el modo app interactivo (presentacion, Spotify, YouTube, mezcla y estudio)."""
+    import sys
+
+    from mantekaseek.cli.interactive import run_interactive_app
+
+    run_interactive_app(input_stream=sys.stdin, output_stream=sys.stdout)
+
+
+def _format_library_summary(items: list) -> str:
+    if not items:
+        return "resumen: pistas=0 | bpm=n/a | camelot=ninguna | huecos=0"
+
+    bpms = [float(x.bpm) for x in items if float(x.bpm) > 0.0]
+    if bpms:
+        bpm_info = f"{min(bpms):.1f}..{max(bpms):.1f} (media={sum(bpms) / len(bpms):.1f})"
+    else:
+        bpm_info = "n/a"
+
+    camelot_counts: dict[str, int] = {}
+    for x in items:
+        key = str(x.camelot or "").strip().upper()
+        if key:
+            camelot_counts[key] = camelot_counts.get(key, 0) + 1
+    top_camelot = (
+        ", ".join(
+            f"{k}:{v}"
+            for k, v in sorted(camelot_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+        )
+        or "ninguna"
+    )
+
+    gaps: list[str] = []
+    for x in items:
+        bpm_val = float(x.bpm)
+        key_val = str(x.camelot or "").strip()
+        lufs_val = float(x.lufs)
+        artist_val = str(x.artist or "").strip()
+        if bpm_val <= 0.0:
+            gaps.append(f"{x.track_id}:bpm_invalido")
+        if not key_val:
+            gaps.append(f"{x.track_id}:camelot_vacio")
+        if not artist_val or artist_val.lower() == "unknown":
+            gaps.append(f"{x.track_id}:artista_desconocido")
+        if lufs_val < -24.0 or lufs_val > -6.0:
+            gaps.append(f"{x.track_id}:lufs_fuera_rango({lufs_val:.1f})")
+
+    gaps_str = ",".join(gaps) if gaps else "ninguno"
+    return (
+        f"resumen: pistas={len(items)} | bpm={bpm_info} "
+        f"| top_camelot={top_camelot} | huecos={gaps_str}"
+    )
+
+
+@app.command("analyze")
+def analyze_cmd(
+    directory: Annotated[Path, typer.Argument(..., help="Carpeta de audio a analizar")],
+    db_path: Annotated[
+        Path,
+        typer.Option("--db", help="Ruta de la base de datos SQLite"),
+    ] = Path("mantekaseek.sqlite3"),
+    recursive: Annotated[
+        bool,
+        typer.Option("--recursive/--no-recursive", help="Buscar pistas en subcarpetas"),
+    ] = True,
+    summary: Annotated[
+        bool,
+        typer.Option("--summary", help="Muestra estadisticas y deteccion de huecos tras analizar"),
+    ] = False,
+) -> None:
+    """Analiza una carpeta de audio (BPM, Camelot, LUFS) y guarda en SQLite."""
+    from mantekaseek.library.analyzer import analyze_directory
+
+    try:
+        database = Database(db_path)
+        items = analyze_directory(directory, db=database, recursive=recursive)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"analizadas={len(items)} | db={db_path}")
+    for item in items:
+        typer.echo(
+            f"{item.track_id}: {item.artist} - {item.title} | "
+            f"{item.bpm:.1f} BPM | {item.camelot} | {item.lufs:.1f} LUFS"
+        )
+    if summary:
+        typer.echo(_format_library_summary(items))
+
+
+def _write_set_json(
+    out_path: Path,
+    curve: str,
+    dj_set: list,
+    transitions: list,
+) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "curve": curve,
+        "tracks": [
+            {
+                "position": idx,
+                "track_id": item.track_id,
+                "title": item.title,
+                "bpm": item.bpm,
+                "camelot": item.camelot,
+            }
+            for idx, item in enumerate(dj_set, start=1)
+        ],
+        "transitions": [
+            {
+                "from_track_id": r.from_track_id,
+                "to_track_id": r.to_track_id,
+                "from_camelot": r.from_camelot,
+                "to_camelot": r.to_camelot,
+                "bpm_delta": r.bpm_delta,
+                "harmonic_relation": r.harmonic_relation,
+                "compatible": r.compatible,
+                "mix_suggestion": r.mix_suggestion,
+            }
+            for r in transitions
+        ],
+    }
+    out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _write_set_m3u(out_path: Path, dj_set: list) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["#EXTM3U"]
+    for item in dj_set:
+        lines.append(f"#EXTINF:-1,{item.title} [{item.camelot} | {item.bpm:.1f} BPM]")
+        lines.append(item.track_id)
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+@app.command("set-build")
+def set_build_cmd(
+    db_path: Annotated[
+        Path,
+        typer.Option("--db", help="Ruta de la base de datos SQLite con pistas analizadas"),
+    ] = Path("mantekaseek.sqlite3"),
+    length: Annotated[
+        int,
+        typer.Option("--length", help="Numero de pistas en el set"),
+    ] = 4,
+    start_bpm: Annotated[
+        float | None,
+        typer.Option("--start-bpm", help="BPM inicial deseado"),
+    ] = None,
+    start_camelot: Annotated[
+        str | None,
+        typer.Option("--start-camelot", help="Tonalidad Camelot inicial (ej. 8A)"),
+    ] = None,
+    curve: Annotated[
+        str,
+        typer.Option("--curve", help="Curva energetica: warm-up, peak, cooldown o journey"),
+    ] = "journey",
+    max_bpm_delta: Annotated[
+        float,
+        typer.Option("--max-bpm-delta", help="Margen maximo de diferencia de BPM entre pistas"),
+    ] = 5.0,
+    export_json: Annotated[
+        Path | None,
+        typer.Option("--export-json", help="Exporta tracklist y transiciones en JSON"),
+    ] = None,
+    export_m3u: Annotated[
+        Path | None,
+        typer.Option("--export-m3u", help="Exporta playlist M3U para software DJ"),
+    ] = None,
+) -> None:
+    """Construye una sesion DJ armonica y energetica desde SQLite."""
+    from mantekaseek.dj.set_builder import (
+        build_auto_set,
+        build_set_transitions,
+        format_set_transition,
+    )
+
+    pool = []
+    if db_path.exists():
+        database = Database(db_path)
+        database.initialize()
+        pool = database.list_dj_candidates()
+
+    if not pool:
+        pool = [
+            TrackCandidateDJ(track_id="1", title="Warmup Groove", bpm=123.0, camelot="8A"),
+            TrackCandidateDJ(track_id="2", title="Fifth Lift", bpm=125.0, camelot="9A"),
+            TrackCandidateDJ(track_id="3", title="Peak Roller", bpm=127.0, camelot="9A"),
+            TrackCandidateDJ(track_id="4", title="Closing Drift", bpm=124.0, camelot="8A"),
+        ]
+
+    try:
+        dj_set = build_auto_set(
+            pool,
+            length=length,
+            start_bpm=start_bpm,
+            start_camelot=start_camelot,
+            curve=curve,
+            max_bpm_delta=max_bpm_delta,
+        )
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"set_tracks={len(dj_set)} | curve={curve}")
+    for idx, item in enumerate(dj_set, start=1):
+        typer.echo(f"{idx}. {item.track_id}: {item.title} | {item.bpm:.1f} BPM | {item.camelot}")
+    transitions = build_set_transitions(dj_set)
+    for report in transitions:
+        typer.echo(format_set_transition(report))
+    if export_json is not None:
+        _write_set_json(export_json, curve, dj_set, transitions)
+        typer.echo(f"export_json={export_json}")
+    if export_m3u is not None:
+        _write_set_m3u(export_m3u, dj_set)
+        typer.echo(f"export_m3u={export_m3u}")
+
+
+def _parse_stem_spec(spec: str):
+    from mantekaseek.studio.stems_bridge import StemClip
+
+    parts = [p.strip() for p in spec.split(":")]
+    stem_id = parts[0] if parts and parts[0] else "stem"
+    try:
+        start_sec = float(parts[1]) if len(parts) > 1 and parts[1] else 0.0
+        end_sec = float(parts[2]) if len(parts) > 2 and parts[2] else 4.0
+        repeat = int(parts[3]) if len(parts) > 3 and parts[3] else 1
+    except ValueError as exc:
+        msg = f"Formato de stem invalido: '{spec}'"
+        raise ValueError(msg) from exc
+    if start_sec < 0.0 or end_sec < start_sec:
+        msg = f"Rango temporal invalido en stem '{stem_id}': {start_sec}..{end_sec}"
+        raise ValueError(msg)
+    if repeat < 1:
+        msg = f"El parametro repeat debe ser >= 1 en stem '{stem_id}'"
+        raise ValueError(msg)
+    return StemClip(
+        stem_id=stem_id,
+        start_sec=start_sec,
+        end_sec=end_sec,
+        repeat=repeat,
+    )
+
+
+def _resolve_stem_source_files(stem_ids: list[str], stem_dir: Path | None) -> dict[str, str]:
+    if stem_dir is None or not stem_dir.is_dir():
+        return {}
+    exts = (".wav", ".flac", ".mp3", ".ogg", ".m4a", ".aiff")
+    resolved: dict[str, str] = {}
+    for stem_id in stem_ids:
+        for ext in exts:
+            candidate = stem_dir / f"{stem_id}{ext}"
+            if candidate.is_file():
+                resolved[stem_id] = str(candidate)
+                break
+    return resolved
+
+
+def _estimate_clips_duration_sec(clips: list, crossfade_sec: float) -> float:
+    if not clips:
+        return 0.0
+    total = sum(max(0.0, clip.end_sec - clip.start_sec) * clip.repeat for clip in clips)
+    if len(clips) > 1 and crossfade_sec > 0.0:
+        overlap = crossfade_sec * (len(clips) - 1)
+        total = max(0.0, total - overlap)
+    return round(total, 2)
+
+
+@app.command("studio-stems")
+def studio_stems_cmd(
+    project_name: Annotated[str, typer.Argument(..., help="Nombre del proyecto de stems")],
+    stems: Annotated[
+        list[str],
+        typer.Option("--stem", help="Stem en formato id[:start[:end[:repeat]]]"),
+    ],
+    stem_dir: Annotated[
+        Path | None,
+        typer.Option("--stem-dir", help="Carpeta con archivos de stems para resolver rutas reales"),
+    ] = None,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", help="Formato de salida (wav, mp3, flac)"),
+    ] = "wav",
+    tempo_bpm: Annotated[
+        float,
+        typer.Option("--tempo-bpm", help="Tempo del proyecto en BPM"),
+    ] = 126.0,
+    crossfade_sec: Annotated[
+        float,
+        typer.Option("--crossfade", help="Crossfade en segundos al fusionar stems"),
+    ] = 0.0,
+    output_dir: Annotated[
+        str,
+        typer.Option("--output-dir", help="Directorio de salida"),
+    ] = "out",
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Muestra plan detallado y comando FFmpeg sin renderizar"),
+    ] = False,
+) -> None:
+    """Construye un proyecto de Mini Studio a partir de stems o loops."""
+    from mantekaseek.studio.editor import (
+        build_export_plan,
+        build_ffmpeg_studio_command,
+        summarize_studio_project,
+    )
+    from mantekaseek.studio.stems_bridge import send_stems_to_studio
+
+    try:
+        clips = [_parse_stem_spec(item) for item in stems]
+        project = send_stems_to_studio(
+            clips,
+            project_name=project_name,
+            output_format=output_format,
+            tempo_bpm=tempo_bpm,
+            crossfade_sec=crossfade_sec,
+        )
+        plan = build_export_plan(project, output_dir=output_dir)
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    source_files = _resolve_stem_source_files([c.stem_id for c in clips], stem_dir)
+    est_dur = _estimate_clips_duration_sec(clips, crossfade_sec)
+    typer.echo(
+        f"{summarize_studio_project(project)} | duracion_estimada={est_dur:.2f}s "
+        f"| salida={plan['output_path']}"
+    )
+    if dry_run:
+        for idx, clip in enumerate(clips, start=1):
+            typer.echo(
+                f"clip {idx}: {clip.stem_id} "
+                f"[{clip.start_sec:.2f}s..{clip.end_sec:.2f}s] x{clip.repeat}"
+            )
+        ff_cmd = build_ffmpeg_studio_command(
+            project,
+            output_path=plan["output_path"],
+            source_files=source_files or None,
+        )
+        typer.echo(f"dry_run_cmd: {' '.join(ff_cmd)}")
+
+
+@app.command("dj-sub-bass")
+def dj_sub_bass_cmd(
+    from_bpm: Annotated[float, typer.Option("--from-bpm", help="BPM pista saliente")] = 126.0,
+    from_key: Annotated[str, typer.Option("--from-key", help="Camelot pista saliente")] = "8A",
+    to_bpm: Annotated[float, typer.Option("--to-bpm", help="BPM pista entrante")] = 126.0,
+    to_key: Annotated[str, typer.Option("--to-key", help="Camelot pista entrante")] = "8A",
+    phrase_bars: Annotated[int, typer.Option("--phrase-bars", help="Compases de fraseo")] = 16,
+) -> None:
+    """Evalua colision de subgraves entre dos pistas y sugiere punto de corte."""
+    from mantekaseek.dj.booth import detect_sub_bass_clash, format_sub_bass_clash
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    t1 = TrackCandidateDJ("deck_a", "Outgoing", from_bpm, from_key)
+    t2 = TrackCandidateDJ("deck_b", "Incoming", to_bpm, to_key)
+    report = detect_sub_bass_clash(t1, t2, phrase_bars=phrase_bars)
+    typer.echo(format_sub_bass_clash(report))
+
+
+@app.command("dj-loop-rescue")
+def dj_loop_rescue_cmd(
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM actual del deck")] = 128.0,
+    remaining: Annotated[
+        float, typer.Option("--remaining", help="Segundos restantes de cola")
+    ] = 4.0,
+    track_id: Annotated[str, typer.Option("--track-id", help="Identificador del deck")] = "deck_a",
+) -> None:
+    """Calcula un bucle de rescate de emergencia en cabina."""
+    from mantekaseek.dj.booth import format_loop_rescue, plan_loop_rescue
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    track = TrackCandidateDJ(track_id, track_id, bpm, "8A")
+    plan = plan_loop_rescue(track, remaining_seconds=remaining, default_bpm=bpm)
+    typer.echo(format_loop_rescue(plan))
+
+
+@app.command("dj-arc")
+def dj_arc_cmd(
+    length: Annotated[int, typer.Option("--length", help="Numero de pistas de la sesion")] = 8,
+    curve: Annotated[
+        str, typer.Option("--curve", help="Curva energetica (journey, peak)")
+    ] = "journey",
+) -> None:
+    """Planifica el arco narrativo y los picos de energia de un set."""
+    from mantekaseek.dj.set_builder import format_narrative_arc, plan_narrative_arc
+
+    segments = plan_narrative_arc(length, curve=curve)
+    typer.echo(format_narrative_arc(segments))
+
+
+@app.command("studio-stem-readiness")
+def studio_stem_readiness_cmd(
+    track_id: Annotated[str, typer.Argument(..., help="ID o prefijo de pista a auditar")],
+    stem_dir: Annotated[Path, typer.Option("--stem-dir", help="Carpeta con stems")] = Path("stems"),
+) -> None:
+    """Audita si una pista cuenta con los 4 stems listos para cabina hibrida."""
+    from mantekaseek.studio.editor import audit_stem_readiness, format_stem_readiness
+
+    report = audit_stem_readiness(track_id, stem_dir)
+    typer.echo(format_stem_readiness(report))
+
+
+@app.command("dj-cue-sheet")
+def dj_cue_sheet_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base por defecto")] = 126.0,
+) -> None:
+    """Genera una hoja de cabina con transiciones y stems."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import build_booth_cue_sheet, format_booth_cue_sheet
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"t{idx}"
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, title, t_bpm, key))
+    if not items:
+        items = [
+            TrackCandidateDJ("t1", "Opener", bpm, "8A"),
+            TrackCandidateDJ("t2", "Builder", bpm + 1.0, "9A"),
+        ]
+    typer.echo(format_booth_cue_sheet(build_booth_cue_sheet(items, bpm=bpm)))
 
 
 if __name__ == "__main__":

@@ -82,3 +82,29 @@ def test_format_mix_suggestion() -> None:
     assert "pista_99" in texto
     assert "1.5" in texto
     assert "0.9" in texto
+
+
+def test_dig_contextual_candidates_respects_used_ids_harmony_and_curve() -> None:
+    from mantekaseek.dj.mixer import dig_contextual_candidates, format_dig_candidate
+
+    current = TrackCandidateDJ("c0", "Current Groove", 124.0, "8A")
+    pool = [
+        current,
+        TrackCandidateDJ("c1", "Already Played", 124.5, "8A"),
+        TrackCandidateDJ("c2", "Fifth Lift", 125.5, "9A"),
+        TrackCandidateDJ("c3", "Key Clash", 124.5, "2B"),
+        TrackCandidateDJ("c4", "Too Fast", 136.0, "8A"),
+    ]
+    picks = dig_contextual_candidates(
+        pool,
+        current_track=current,
+        target_bpm=125.5,
+        curve="warm-up",
+        max_bpm_delta=4.0,
+        used_ids={"c1"},
+        limit=2,
+    )
+    assert [p.track_id for p in picks] == ["c2", "c3"]
+    line = format_dig_candidate(picks[0], current)
+    assert "crate c0->c2 (Fifth Lift):" in line
+    assert "armonica" in line

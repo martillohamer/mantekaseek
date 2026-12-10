@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from mantekaseek.studio.editor import (
     StudioProject,
     cut_segment,
@@ -1536,3 +1538,96 @@ def test_format_valid_batch_results() -> None:
     plans = build_batch_export_plan([p1, p2], output_dir="/tmp/out")
     text = format_valid_batch_results(plans)
     assert isinstance(text, str) and len(text) > 0
+
+
+def test_render_studio_audio_with_injected_runner(tmp_path: Path) -> None:
+    from mantekaseek.studio.editor import (
+        StudioProject,
+        build_ffmpeg_studio_command,
+        cut_segment,
+        render_studio_audio,
+    )
+
+    proj = cut_segment(
+        StudioProject(name="mezcla_test", output_format="wav", tempo_bpm=128.0), "a", 0.0, 4.0
+    )
+    src_file = tmp_path / "a.wav"
+    src_file.write_bytes(b"RIFF")
+    cmd = build_ffmpeg_studio_command(
+        proj, tmp_path / "mezcla_test.wav", source_files={"a": src_file}
+    )
+    assert cmd[0] == "ffmpeg" and any(
+        "loudnorm=I=-14.0:TP=-1.0:LRA=11[a_final]" in part for part in cmd
+    )
+
+    captured: list[list[str]] = []
+    res = render_studio_audio(
+        proj,
+        output_dir=tmp_path,
+        source_files={"a": src_file},
+        runner=captured.append,
+    )
+    assert res["status"] == "rendered"
+    assert len(captured) == 1
+
+
+def test_render_studio_audio_with_runner(tmp_path) -> None:
+    from pathlib import Path
+
+    from mantekaseek.studio.editor import (
+        StudioOperation,
+        StudioProject,
+        render_studio_audio,
+    )
+
+    class _FfmpegRunner:
+        def __init__(self) -> None:
+            self.calls: list[list[str]] = []
+
+        def run(self, args: list[str]) -> str:
+            self.calls.append(args)
+            return ""
+
+    runner = _FfmpegRunner()
+    proj = StudioProject(
+        name="demo_mix",
+        tempo_bpm=128.0,
+        output_format="wav",
+        operations=(
+            StudioOperation(
+                kind="cut",
+                targets=("main",),
+                start_sec=0.0,
+                end_sec=1.0,
+            ),
+        ),
+    )
+    res = render_studio_audio(proj, output_dir=tmp_path, runner=runner)
+    assert res["status"] == "rendered"
+    assert Path(str(res["output_path"])).exists()
+    assert len(runner.calls) == 1
+    assert "ffmpeg" in runner.calls[0]
+
+
+def test_render_studio_audio_passes_source_files_to_ffmpeg_command(tmp_path) -> None:
+    from mantekaseek.studio.editor import StudioProject, cut_segment, render_studio_audio
+
+    src_wav = tmp_path / "stem_a.wav"
+    src_wav.write_bytes(b"RIFF")
+    proj = StudioProject(name="src_check", output_format="wav", tempo_bpm=126.0)
+    proj = cut_segment(proj, source_id="stem_a", start_sec=0.0, end_sec=2.0)
+
+    captured: list[list[str]] = []
+
+    def fake_runner(cmd: list[str]) -> None:
+        captured.append(cmd)
+
+    res = render_studio_audio(
+        proj,
+        output_dir=tmp_path / "out",
+        source_files={"stem_a": src_wav},
+        runner=fake_runner,
+    )
+    assert res["status"] == "rendered"
+    assert len(captured) == 1
+    assert str(src_wav) in captured[0]

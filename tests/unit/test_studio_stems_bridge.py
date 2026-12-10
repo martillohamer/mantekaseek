@@ -1,0 +1,87 @@
+from mantekaseek.studio.editor import count_operations_by_kind
+from mantekaseek.studio.stems_bridge import StemClip, send_stems_to_studio
+
+
+def test_send_stems_to_studio_builds_cut_paste_and_merge() -> None:
+    stems = [
+        StemClip(stem_id="drums_loop", start_sec=0.0, end_sec=8.0, repeat=2, paste_at_sec=8.0),
+        StemClip(stem_id="bass_stem", start_sec=4.0, end_sec=12.0, repeat=1),
+    ]
+    proj = send_stems_to_studio(
+        stems,
+        project_name="club_stems",
+        output_format="wav",
+        tempo_bpm=128.0,
+        crossfade_sec=1.5,
+    )
+    assert proj.name == "club_stems"
+    assert proj.tempo_bpm == 128.0
+    counts = count_operations_by_kind(proj)
+    assert counts["cut"] == 2
+    assert counts["paste"] == 1
+    assert counts["merge"] == 1
+
+
+def test_cli_studio_stems_command(tmp_path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "stem_pack",
+            "--stem",
+            "drums:0:8:2",
+            "--stem",
+            "bass:4:12:1",
+            "--format",
+            "wav",
+            "--output-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0
+    assert "proyecto=stem_pack" in res.stdout
+    assert "ops=4" in res.stdout
+
+
+def test_cli_studio_stems_invalid_range(tmp_path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "bad_pack",
+            "--stem",
+            "drums:8:4:1",
+            "--output-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 1
+    assert "Rango temporal invalido" in res.output
+
+
+def test_audit_and_format_stem_readiness(tmp_path) -> None:
+    from mantekaseek.studio.editor import audit_stem_readiness, format_stem_readiness
+
+    for role in ("drums", "bass", "melody"):
+        (tmp_path / f"trk1_{role}.wav").write_bytes(b"RIFF")
+
+    partial = audit_stem_readiness("trk1", tmp_path)
+    assert partial.readiness_score == 75
+    assert partial.ready_for_hybrid_booth is False
+    assert partial.missing_stems == ("vocals",)
+    assert "PARTIAL (75%)" in format_stem_readiness(partial)
+
+    (tmp_path / "trk1_vocals.wav").write_bytes(b"RIFF")
+    full = audit_stem_readiness("trk1", tmp_path)
+    assert full.ready_for_hybrid_booth is True
+    assert "READY (100%)" in format_stem_readiness(full)
