@@ -130,3 +130,21 @@ def test_build_and_format_stem_aware_automix() -> None:
     clash = build_stem_aware_automix(t1, t3, phrase_bars=8, bpm=125.0)
     assert clash.active_stems_incoming == ("drums", "bass")
     assert "vocals" in clash.muted_stems_outgoing
+
+
+def test_detect_and_format_sub_bass_clash() -> None:
+    from mantekaseek.dj.booth import detect_sub_bass_clash, format_sub_bass_clash
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    t1 = TrackCandidateDJ("b1", "Sub One", 126.0, "8A")
+    t2 = TrackCandidateDJ("b2", "Sub Two", 126.0, "8A")
+    t3 = TrackCandidateDJ("b3", "Clash Sub", 131.0, "2B")
+
+    low = detect_sub_bass_clash(t1, t2, phrase_bars=16)
+    assert low.severity == "LOW"
+    assert low.cut_low_end_bar == 16
+    assert "sub_bass b1->b2:" in format_sub_bass_clash(low)
+
+    high = detect_sub_bass_clash(t1, t3, phrase_bars=16)
+    assert high.severity == "HIGH"
+    assert high.cut_low_end_bar == 8

@@ -197,3 +197,63 @@ def format_stem_aware_automix(plan: StemAutomixPlan) -> str:
         f"swap_bass_bar={plan.swap_bass_on_bar} | in=[{inc}] | mute_out=[{mut}] | "
         f"xfade={plan.crossfade_sec:.2f}s | {plan.notes}"
     )
+
+
+@dataclass(frozen=True)
+class SubBassClashReport:
+    from_track_id: str
+    to_track_id: str
+    severity: str
+    cut_low_end_bar: int
+    recommended_action: str
+    reason: str
+
+
+def detect_sub_bass_clash(
+    from_track: object,
+    to_track: object,
+    *,
+    phrase_bars: int = 16,
+) -> SubBassClashReport:
+    from mantekaseek.dj.controller import harmonic_compatible
+
+    from_id = str(getattr(from_track, "track_id", "track_a"))
+    to_id = str(getattr(to_track, "track_id", "track_b"))
+    k1 = str(getattr(from_track, "camelot", "8A")).strip().upper()
+    k2 = str(getattr(to_track, "camelot", "8A")).strip().upper()
+    b1 = float(getattr(from_track, "bpm", 128.0))
+    b2 = float(getattr(to_track, "bpm", 128.0))
+    bars = max(4, int(phrase_bars))
+    cut_bar = max(1, bars // 2)
+    compat = harmonic_compatible(k1, k2)
+    bpm_diff = abs(b2 - b1)
+
+    if not compat and bpm_diff > 2.5:
+        return SubBassClashReport(
+            from_id,
+            to_id,
+            "HIGH",
+            cut_bar,
+            "echo-out + bass swap",
+            "choque armonico y desfase de BPM en subgraves",
+        )
+    if not compat or bpm_diff > 2.0:
+        return SubBassClashReport(
+            from_id,
+            to_id,
+            "MEDIUM",
+            cut_bar,
+            "high-pass outgoing bass",
+            "riesgo de emborronamiento en low-end; cortar graves salientes",
+        )
+    return SubBassClashReport(
+        from_id, to_id, "LOW", bars, "clean low-end swap", "subgraves alineados en compas y armonia"
+    )
+
+
+def format_sub_bass_clash(report: SubBassClashReport) -> str:
+    return (
+        f"sub_bass {report.from_track_id}->{report.to_track_id}: "
+        f"severity={report.severity} | cut_bar={report.cut_low_end_bar} | "
+        f"{report.recommended_action} | {report.reason}"
+    )
