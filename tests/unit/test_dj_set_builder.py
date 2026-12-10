@@ -141,3 +141,19 @@ def test_plan_and_format_narrative_arc() -> None:
     assert any(seg.phase == "peak" for seg in arc)
     summary = format_narrative_arc(arc)
     assert "#1:warm-up" in summary
+
+
+def test_build_and_format_booth_cue_sheet() -> None:
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import build_booth_cue_sheet, format_booth_cue_sheet
+
+    dj_set = [
+        TrackCandidateDJ("c1", "Cue One", 126.0, "8A"),
+        TrackCandidateDJ("c2", "Cue Two", 126.5, "9A"),
+    ]
+    sheet = build_booth_cue_sheet(dj_set, bpm=126.0)
+    assert len(sheet) == 2
+    assert sheet[0].slot == 1
+    rendered = format_booth_cue_sheet(sheet)
+    assert "#01 [c1] Cue One" in rendered
+    assert "#02 [c2] Cue Two" in rendered

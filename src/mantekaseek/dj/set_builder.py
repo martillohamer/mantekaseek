@@ -289,3 +289,72 @@ def format_narrative_arc(segments: list[NarrativeArcSegment]) -> str:
     if not segments:
         return "arco narrativo: vacio"
     return " -> ".join(f"#{s.step}:{s.phase}({s.target_energy})" for s in segments)
+
+
+@dataclass(frozen=True)
+class BoothCueEntry:
+    slot: int
+    track_id: str
+    title: str
+    bpm: float
+    camelot: str
+    phrase_bars: int
+    score: int
+    cue_note: str
+
+
+def build_booth_cue_sheet(
+    dj_set: list[object],
+    *,
+    bpm: float = 128.0,
+) -> list[BoothCueEntry]:
+    from mantekaseek.dj.booth import build_stem_aware_automix
+
+    if not dj_set:
+        return []
+    transitions = build_set_transitions(dj_set)
+    entries: list[BoothCueEntry] = []
+    for idx, track in enumerate(dj_set):
+        tid = str(getattr(track, "track_id", f"track_{idx + 1}"))
+        title = str(getattr(track, "title", tid))
+        t_bpm = float(getattr(track, "bpm", bpm))
+        camelot = str(getattr(track, "camelot", "8A")).strip().upper()
+        if idx < len(transitions):
+            tr = transitions[idx]
+            bars = tr.phrase_bars
+            score = tr.compatibility_score
+            stem_plan = build_stem_aware_automix(
+                track, dj_set[idx + 1], phrase_bars=bars, bpm=t_bpm
+            )
+            stems_txt = ",".join(stem_plan.active_stems_incoming)
+            cue_note = f"{tr.mix_suggestion} | stems_in={stems_txt} | {tr.reason}"
+        else:
+            bars = 16
+            score = 100
+            cue_note = "cierre de sesion / outro limpio"
+        entries.append(
+            BoothCueEntry(
+                slot=idx + 1,
+                track_id=tid,
+                title=title,
+                bpm=t_bpm,
+                camelot=camelot,
+                phrase_bars=bars,
+                score=score,
+                cue_note=cue_note,
+            )
+        )
+    return entries
+
+
+def format_booth_cue_sheet(entries: list[BoothCueEntry]) -> str:
+    if not entries:
+        return "CUE SHEET: sin pistas"
+    lines = [
+        (
+            f"#{e.slot:02d} [{e.track_id}] {e.title} | {e.bpm:.1f} BPM | "
+            f"{e.camelot} | frase={e.phrase_bars}c | score={e.score} -> {e.cue_note}"
+        )
+        for e in entries
+    ]
+    return "\n".join(lines)
