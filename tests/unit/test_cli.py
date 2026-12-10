@@ -208,3 +208,30 @@ def test_cli_set_build_exports_json_and_m3u(tmp_path: Path) -> None:
     m3u_text = m3u_out.read_text(encoding="utf-8")
     assert m3u_text.startswith("#EXTM3U\n")
     assert "#EXTINF:-1," in m3u_text
+
+
+def test_cli_analyze_summary_reports_stats_and_gaps(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    audio_dir = tmp_path / "music"
+    audio_dir.mkdir()
+    (audio_dir / "Artist One - Track A.mp3").write_bytes(b"ID3")
+    (audio_dir / "Artist Two - Track B.mp3").write_bytes(b"ID3")
+
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(audio_dir),
+            "--db",
+            str(tmp_path / "lib.sqlite3"),
+            "--summary",
+        ],
+    )
+    assert res.exit_code == 0
+    assert "resumen: pistas=2" in res.stdout
+    assert "top_camelot=" in res.stdout
+    assert "huecos=" in res.stdout

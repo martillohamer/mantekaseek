@@ -277,6 +277,51 @@ def launch_app() -> None:
     run_interactive_app(input_stream=sys.stdin, output_stream=sys.stdout)
 
 
+def _format_library_summary(items: list) -> str:
+    if not items:
+        return "resumen: pistas=0 | bpm=n/a | camelot=ninguna | huecos=0"
+
+    bpms = [float(x.bpm) for x in items if float(x.bpm) > 0.0]
+    if bpms:
+        bpm_info = f"{min(bpms):.1f}..{max(bpms):.1f} (media={sum(bpms) / len(bpms):.1f})"
+    else:
+        bpm_info = "n/a"
+
+    camelot_counts: dict[str, int] = {}
+    for x in items:
+        key = str(x.camelot or "").strip().upper()
+        if key:
+            camelot_counts[key] = camelot_counts.get(key, 0) + 1
+    top_camelot = (
+        ", ".join(
+            f"{k}:{v}"
+            for k, v in sorted(camelot_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+        )
+        or "ninguna"
+    )
+
+    gaps: list[str] = []
+    for x in items:
+        bpm_val = float(x.bpm)
+        key_val = str(x.camelot or "").strip()
+        lufs_val = float(x.lufs)
+        artist_val = str(x.artist or "").strip()
+        if bpm_val <= 0.0:
+            gaps.append(f"{x.track_id}:bpm_invalido")
+        if not key_val:
+            gaps.append(f"{x.track_id}:camelot_vacio")
+        if not artist_val or artist_val.lower() == "unknown":
+            gaps.append(f"{x.track_id}:artista_desconocido")
+        if lufs_val < -24.0 or lufs_val > -6.0:
+            gaps.append(f"{x.track_id}:lufs_fuera_rango({lufs_val:.1f})")
+
+    gaps_str = ",".join(gaps) if gaps else "ninguno"
+    return (
+        f"resumen: pistas={len(items)} | bpm={bpm_info} "
+        f"| top_camelot={top_camelot} | huecos={gaps_str}"
+    )
+
+
 @app.command("analyze")
 def analyze_cmd(
     directory: Annotated[Path, typer.Argument(..., help="Carpeta de audio a analizar")],
@@ -288,6 +333,10 @@ def analyze_cmd(
         bool,
         typer.Option("--recursive/--no-recursive", help="Buscar pistas en subcarpetas"),
     ] = True,
+    summary: Annotated[
+        bool,
+        typer.Option("--summary", help="Muestra estadisticas y deteccion de huecos tras analizar"),
+    ] = False,
 ) -> None:
     """Analiza una carpeta de audio (BPM, Camelot, LUFS) y guarda en SQLite."""
     from mantekaseek.library.analyzer import analyze_directory
@@ -305,6 +354,8 @@ def analyze_cmd(
             f"{item.track_id}: {item.artist} - {item.title} | "
             f"{item.bpm:.1f} BPM | {item.camelot} | {item.lufs:.1f} LUFS"
         )
+    if summary:
+        typer.echo(_format_library_summary(items))
 
 
 def _write_set_json(
