@@ -108,3 +108,24 @@ def test_dig_contextual_candidates_respects_used_ids_harmony_and_curve() -> None
     line = format_dig_candidate(picks[0], current)
     assert "crate c0->c2 (Fifth Lift):" in line
     assert "armonica" in line
+
+
+def test_predict_and_format_floor_transition() -> None:
+    from mantekaseek.dj.mixer import (
+        TrackCandidateDJ,
+        format_floor_transition,
+        predict_floor_transition,
+    )
+
+    a = TrackCandidateDJ("m1", "Alpha", 128.0, "8A")
+    b = TrackCandidateDJ("m2", "Beta", 128.0, "9A")
+    c = TrackCandidateDJ("m3", "Gamma", 134.0, "3B")
+
+    peak_adv = predict_floor_transition(a, b, phase="peak")
+    assert peak_adv.technique == "stem bass+drums swap"
+    assert peak_adv.bars == 8
+    assert "floor_mix [peak] m1->m2:" in format_floor_transition(peak_adv)
+
+    clash_adv = predict_floor_transition(a, c, phase="climax")
+    assert clash_adv.technique == "echo-out + slam drop"
+    assert clash_adv.bars == 4

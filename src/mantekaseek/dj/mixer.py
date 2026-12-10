@@ -149,3 +149,82 @@ def format_dig_candidate(candidate: TrackCandidateDJ, current_track: TrackCandid
         f"crate {current_track.track_id}->{candidate.track_id} ({candidate.title}): "
         f"{candidate.camelot} | {candidate.bpm:.1f} BPM ({sign}{delta:.1f}) | {compat_label}"
     )
+
+
+@dataclass(frozen=True)
+class FloorTransitionAdvice:
+    from_track_id: str
+    to_track_id: str
+    phase: str
+    technique: str
+    bars: int
+    confidence: int
+    rationale: str
+
+
+def predict_floor_transition(
+    from_track: object,
+    to_track: object,
+    *,
+    phase: str = "build",
+) -> FloorTransitionAdvice:
+    from mantekaseek.dj.controller import harmonic_compatible
+
+    from_id = str(getattr(from_track, "track_id", "deck_a"))
+    to_id = str(getattr(to_track, "track_id", "deck_b"))
+    k1 = str(getattr(from_track, "camelot", "8A")).strip().upper()
+    k2 = str(getattr(to_track, "camelot", "8A")).strip().upper()
+    b1 = float(getattr(from_track, "bpm", 128.0))
+    b2 = float(getattr(to_track, "bpm", 128.0))
+    norm_phase = phase.strip().lower() or "build"
+    compat = harmonic_compatible(k1, k2)
+    bpm_gap = abs(b2 - b1)
+
+    if norm_phase in {"peak", "climax"}:
+        if compat and bpm_gap <= 1.5:
+            return FloorTransitionAdvice(
+                from_id,
+                to_id,
+                norm_phase,
+                "stem bass+drums swap",
+                8,
+                94,
+                "pista encendida: relevo rapido de graves y percusiones sin perder tension",
+            )
+        return FloorTransitionAdvice(
+            from_id,
+            to_id,
+            norm_phase,
+            "echo-out + slam drop",
+            4,
+            86,
+            "pico de pista: corte limpio con cola de eco para impacto directo",
+        )
+    if norm_phase in {"warm-up", "valley", "outro"}:
+        bars = 32 if compat and bpm_gap <= 2.0 else 16
+        return FloorTransitionAdvice(
+            from_id,
+            to_id,
+            norm_phase,
+            "long harmonic blend",
+            bars,
+            90 if compat else 76,
+            "fase progresiva: mezcla larga y suave cuidando transicion de energia",
+        )
+    bars = 16 if compat and bpm_gap <= 2.5 else 8
+    return FloorTransitionAdvice(
+        from_id,
+        to_id,
+        norm_phase,
+        "phrase filter + eq blend",
+        bars,
+        85 if compat else 74,
+        "subida de sesion: fraseo equilibrado con filtro y relevo gradual",
+    )
+
+
+def format_floor_transition(advice: FloorTransitionAdvice) -> str:
+    return (
+        f"floor_mix [{advice.phase}] {advice.from_track_id}->{advice.to_track_id}: "
+        f"{advice.technique} ({advice.bars}c, conf={advice.confidence}%) | {advice.rationale}"
+    )
