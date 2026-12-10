@@ -809,5 +809,130 @@ def studio_set_sheet_cmd(
     typer.echo(format_session_markdown(sheet))
 
 
+@app.command("dj-export-xml")
+def dj_export_xml_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    output: Annotated[
+        str,
+        typer.Option("--output", "-o", help="Ruta del archivo XML/JSON de salida"),
+    ] = "martillohamer_set.xml",
+    fmt: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Formato: rekordbox, engine o both"),
+    ] = "rekordbox",
+    playlist: Annotated[
+        str,
+        typer.Option("--playlist", help="Nombre de la playlist exportada"),
+    ] = "MARTILLOHAMER Set",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base por defecto")] = 128.0,
+) -> None:
+    """Exporta el set con Hot Cues y Beatgrids a Rekordbox XML / Engine DJ."""
+    from mantekaseek.dj.exporter import export_set_package, format_export_summary
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"x{idx}"
+        t_title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, t_title, t_bpm, key))
+    if not items:
+        items = [
+            TrackCandidateDJ("x1", "Warmup & Groove", bpm, "8A"),
+            TrackCandidateDJ("x2", "Peak Weapon", bpm + 2.0, "9A"),
+        ]
+    summary = export_set_package(items, output_path=output, fmt=fmt, playlist_name=playlist)
+    typer.echo(format_export_summary(summary))
+
+
+@app.command("studio-render-mix")
+def studio_render_mix_cmd(
+    track_a: Annotated[str, typer.Option("--track-a", help="Ruta de audio pista A")],
+    track_b: Annotated[str, typer.Option("--track-b", help="Ruta de audio pista B")],
+    output: Annotated[
+        str,
+        typer.Option("--output", "-o", help="Ruta del WAV/FLAC de salida"),
+    ] = "transition_mix.wav",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM de sincronizacion")] = 128.0,
+    key_a: Annotated[str, typer.Option("--key-a", help="Tonalidad Camelot pista A")] = "8A",
+    key_b: Annotated[str, typer.Option("--key-b", help="Tonalidad Camelot pista B")] = "8A",
+    bars: Annotated[int, typer.Option("--bars", help="Duracion de mezcla en compases")] = 8,
+    execute: Annotated[
+        bool,
+        typer.Option("--execute", help="Ejecuta FFmpeg real en disco"),
+    ] = False,
+) -> None:
+    """Calcula y renderiza offline una transicion con corte de subgraves via FFmpeg."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.mix_renderer import (
+        build_stem_transition_plan,
+        format_render_plan,
+        render_stem_transition,
+    )
+
+    ta = TrackCandidateDJ("deck_a", Path(track_a).stem, bpm, key_a)
+    tb = TrackCandidateDJ("deck_b", Path(track_b).stem, bpm, key_b)
+    plan = build_stem_transition_plan(
+        ta,
+        tb,
+        track_a_path=track_a,
+        track_b_path=track_b,
+        output_path=output,
+        bpm=bpm,
+        transition_bars=bars,
+    )
+    res = render_stem_transition(plan, execute=execute)
+    typer.echo(format_render_plan(res))
+
+
+@app.command("dj-live-hud")
+def dj_live_hud_cmd(
+    deck_a: Annotated[
+        str,
+        typer.Option("--deck-a", help="Deck activo id:titulo:bpm:camelot"),
+    ] = "a1:Acid Pulse:128:8A",
+    deck_b: Annotated[
+        str,
+        typer.Option("--deck-b", help="Siguiente deck id:titulo:bpm:camelot"),
+    ] = "b1:Peak Drive:128:8A",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM maestro de cabina")] = 128.0,
+    slot: Annotated[int, typer.Option("--slot", help="Tramo del arco narrativo (1-4)")] = 2,
+    watch: Annotated[
+        bool,
+        typer.Option("--watch", help="Refresca el HUD en bucle continuo"),
+    ] = False,
+    iterations: Annotated[int, typer.Option("--iterations", help="Numero de ciclos del HUD")] = 1,
+) -> None:
+    """Muestra el dashboard en vivo de cabina con sub-bass guard, fase y armonia."""
+    from mantekaseek.dj.live_hud import (
+        build_live_booth_snapshot,
+        format_live_booth_dashboard,
+        run_live_booth_loop,
+    )
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    def _parse(raw: str, default_id: str) -> TrackCandidateDJ:
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else default_id
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        return TrackCandidateDJ(tid, title, t_bpm, key)
+
+    ta = _parse(deck_a, "deck_a")
+    tb = _parse(deck_b, "deck_b")
+    snap = build_live_booth_snapshot(ta, tb, bpm=bpm, slot=slot)
+    if watch:
+        for frame in run_live_booth_loop(snap, iterations=max(2, iterations), interval_sec=0.2):
+            typer.echo(frame)
+    else:
+        typer.echo(format_live_booth_dashboard(snap))
+
+
 if __name__ == "__main__":
     app()

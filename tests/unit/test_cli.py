@@ -332,3 +332,65 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     )
     assert r9.exit_code == 0
     assert "# Oviedo" in r9.stdout
+
+
+def test_cli_dj_export_xml(tmp_path: Path) -> None:
+    out_xml = tmp_path / "booth_export.xml"
+    res = runner.invoke(
+        app,
+        [
+            "dj-export-xml",
+            "--track",
+            "t1:Intro Track:126:8A",
+            "--track",
+            "t2:Peak Track:128:9A",
+            "--format",
+            "both",
+            "--output",
+            str(out_xml),
+        ],
+    )
+    assert res.exit_code == 0
+    assert "Exportacion DJ completada" in res.stdout
+    assert out_xml.exists()
+    assert out_xml.with_suffix(".engine.json").exists()
+
+
+def test_cli_studio_render_mix_dry_run(tmp_path: Path) -> None:
+    out_wav = tmp_path / "render_out.wav"
+    res = runner.invoke(
+        app,
+        [
+            "studio-render-mix",
+            "--track-a",
+            "deck_a.wav",
+            "--track-b",
+            "deck_b.wav",
+            "--bpm",
+            "130",
+            "--bars",
+            "8",
+            "--output",
+            str(out_wav),
+        ],
+    )
+    assert res.exit_code == 0
+    assert "MARTILLOHAMER Studio Mix Renderer" in res.stdout
+    assert "DRY-RUN" in res.stdout
+
+
+def test_cli_dj_live_hud() -> None:
+    res = runner.invoke(
+        app,
+        [
+            "dj-live-hud",
+            "--deck-a",
+            "a1:Opening Groove:126:8A",
+            "--deck-b",
+            "b1:Floor Roller:127:9A",
+            "--slot",
+            "2",
+        ],
+    )
+    assert res.exit_code == 0
+    assert "MARTILLOHAMER LIVE BOOTH HUD" in res.stdout
