@@ -247,3 +247,45 @@ def build_auto_set(
         remaining.remove(chosen)
 
     return selected
+
+
+@dataclass(frozen=True)
+class NarrativeArcSegment:
+    step: int
+    phase: str
+    target_energy: int
+    role: str
+
+
+def plan_narrative_arc(length: int, *, curve: str = "journey") -> list[NarrativeArcSegment]:
+    total = max(1, int(length))
+    segments: list[NarrativeArcSegment] = []
+    for idx in range(total):
+        ratio = (idx + 1) / total
+        if ratio <= 0.25:
+            phase, energy, role = "warm-up", 45 + idx * 5, "establecer groove y calentar pista"
+        elif ratio <= 0.55:
+            phase, energy, role = "build", 65 + idx * 4, "subir tension y encadenar frases"
+        elif ratio <= 0.78:
+            phase, energy, role = "peak", 88, "momento de maxima energia en cabina"
+        elif ratio <= 0.90 and curve == "journey":
+            phase, energy, role = "valley", 62, "respiro controlado antes del cierre"
+        elif ratio < 1.0:
+            phase, energy, role = "climax", 92, "remate final de alta intensidad"
+        else:
+            phase, energy, role = "outro", 42, "resolucion limpia y salida de set"
+        segments.append(
+            NarrativeArcSegment(
+                step=idx + 1,
+                phase=phase,
+                target_energy=min(100, max(10, energy)),
+                role=role,
+            )
+        )
+    return segments
+
+
+def format_narrative_arc(segments: list[NarrativeArcSegment]) -> str:
+    if not segments:
+        return "arco narrativo: vacio"
+    return " -> ".join(f"#{s.step}:{s.phase}({s.target_energy})" for s in segments)

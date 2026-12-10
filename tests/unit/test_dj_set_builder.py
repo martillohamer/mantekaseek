@@ -130,3 +130,14 @@ def test_build_studio_project_from_set_and_summary() -> None:
     summary = summarize_dj_arrangement(proj)
     assert "arreglo=club_set" in summary
     assert "bpm=125.0" in summary
+
+
+def test_plan_and_format_narrative_arc() -> None:
+    from mantekaseek.dj.set_builder import format_narrative_arc, plan_narrative_arc
+
+    arc = plan_narrative_arc(8, curve="journey")
+    assert len(arc) == 8
+    assert arc[0].phase == "warm-up"
+    assert any(seg.phase == "peak" for seg in arc)
+    summary = format_narrative_arc(arc)
+    assert "#1:warm-up" in summary
