@@ -148,3 +148,18 @@ def test_detect_and_format_sub_bass_clash() -> None:
     high = detect_sub_bass_clash(t1, t3, phrase_bars=16)
     assert high.severity == "HIGH"
     assert high.cut_low_end_bar == 8
+
+
+def test_plan_and_format_loop_rescue() -> None:
+    from mantekaseek.dj.booth import format_loop_rescue, plan_loop_rescue
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    t1 = TrackCandidateDJ("r1", "Rescue One", 120.0, "8A")
+    urgent = plan_loop_rescue(t1, remaining_seconds=1.5)
+    assert urgent.loop_bars == 1
+    assert urgent.loop_duration_s == 2.0
+    assert "loop_rescue [r1]: 1c (2.00s)" in format_loop_rescue(urgent)
+
+    safe = plan_loop_rescue(t1, remaining_seconds=8.0)
+    assert safe.loop_bars == 4
+    assert safe.loop_duration_s == 8.0

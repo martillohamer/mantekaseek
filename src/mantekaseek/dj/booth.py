@@ -257,3 +257,48 @@ def format_sub_bass_clash(report: SubBassClashReport) -> str:
         f"severity={report.severity} | cut_bar={report.cut_low_end_bar} | "
         f"{report.recommended_action} | {report.reason}"
     )
+
+
+@dataclass(frozen=True)
+class LoopRescuePlan:
+    track_id: str
+    loop_bars: int
+    loop_duration_s: float
+    fx_tail: str
+    recovery_action: str
+
+
+def plan_loop_rescue(
+    track: object,
+    *,
+    remaining_seconds: float = 6.0,
+    default_bpm: float = 128.0,
+) -> LoopRescuePlan:
+    tid = str(getattr(track, "track_id", "deck_a"))
+    bpm = max(60.0, float(getattr(track, "bpm", default_bpm)))
+    bar_seconds = (60.0 / bpm) * 4.0
+    rem = max(0.0, float(remaining_seconds))
+    if rem <= 2.0:
+        bars, fx, action = (
+            1,
+            "reverb_freeze + echo_1_2",
+            "activar loop de 1 compas y preparar corte de emergencia",
+        )
+    elif rem <= 5.0:
+        bars, fx, action = 2, "delay_1_4 + high_pass", "activar loop de 2 compases y filtrar graves"
+    else:
+        bars, fx, action = 4, "smooth_echo_out", "activar loop de 4 compases y entrar por frase"
+    return LoopRescuePlan(
+        track_id=tid,
+        loop_bars=bars,
+        loop_duration_s=round(bar_seconds * bars, 3),
+        fx_tail=fx,
+        recovery_action=action,
+    )
+
+
+def format_loop_rescue(plan: LoopRescuePlan) -> str:
+    return (
+        f"loop_rescue [{plan.track_id}]: {plan.loop_bars}c ({plan.loop_duration_s:.2f}s) | "
+        f"fx={plan.fx_tail} | {plan.recovery_action}"
+    )
