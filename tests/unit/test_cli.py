@@ -276,3 +276,9 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     r4 = runner.invoke(app, ["studio-stem-readiness", "mh1", "--stem-dir", str(tmp_path)])
     assert r4.exit_code == 0
     assert "READY (100%)" in r4.stdout
+
+    r5 = runner.invoke(
+        app, ["dj-cue-sheet", "--track", "c1:Intro:126:8A", "--track", "c2:Drop:127:9A"]
+    )
+    assert r5.exit_code == 0
+    assert "#01 [c1] Intro" in r5.stdout

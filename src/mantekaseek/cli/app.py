@@ -671,5 +671,33 @@ def studio_stem_readiness_cmd(
     typer.echo(format_stem_readiness(report))
 
 
+@app.command("dj-cue-sheet")
+def dj_cue_sheet_cmd(
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base por defecto")] = 126.0,
+) -> None:
+    """Genera una hoja de cabina con transiciones y stems."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import build_booth_cue_sheet, format_booth_cue_sheet
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"t{idx}"
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, title, t_bpm, key))
+    if not items:
+        items = [
+            TrackCandidateDJ("t1", "Opener", bpm, "8A"),
+            TrackCandidateDJ("t2", "Builder", bpm + 1.0, "9A"),
+        ]
+    typer.echo(format_booth_cue_sheet(build_booth_cue_sheet(items, bpm=bpm)))
+
+
 if __name__ == "__main__":
     app()
