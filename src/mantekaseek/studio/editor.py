@@ -992,3 +992,49 @@ def summarize_dj_arrangement(project: StudioProject) -> str:
         f"arreglo={project.name} | bpm={project.tempo_bpm:.1f} | "
         f"ops={len(project.operations)} | formato={project.output_format}"
     )
+
+
+@dataclass(frozen=True)
+class StemReadinessReport:
+    track_id: str
+    present_stems: tuple[str, ...]
+    missing_stems: tuple[str, ...]
+    readiness_score: int
+    ready_for_hybrid_booth: bool
+
+
+def audit_stem_readiness(
+    track_id: str,
+    stem_dir: Path,
+    *,
+    required_stems: tuple[str, ...] = ("drums", "bass", "melody", "vocals"),
+    extensions: tuple[str, ...] = (".wav", ".flac", ".mp3"),
+) -> StemReadinessReport:
+    present: list[str] = []
+    missing: list[str] = []
+    for role in required_stems:
+        found = any(
+            (stem_dir / f"{track_id}_{role}{ext}").exists() or (stem_dir / f"{role}{ext}").exists()
+            for ext in extensions
+        )
+        if found:
+            present.append(role)
+        else:
+            missing.append(role)
+    total = max(1, len(required_stems))
+    score = round((len(present) / total) * 100)
+    return StemReadinessReport(
+        track_id=track_id,
+        present_stems=tuple(present),
+        missing_stems=tuple(missing),
+        readiness_score=score,
+        ready_for_hybrid_booth=(len(missing) == 0),
+    )
+
+
+def format_stem_readiness(report: StemReadinessReport) -> str:
+    state = "READY" if report.ready_for_hybrid_booth else "PARTIAL"
+    miss = ",".join(report.missing_stems) if report.missing_stems else "none"
+    return (
+        f"stem_readiness [{report.track_id}]: {state} ({report.readiness_score}%) | missing={miss}"
+    )

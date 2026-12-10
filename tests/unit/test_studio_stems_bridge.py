@@ -67,3 +67,21 @@ def test_cli_studio_stems_invalid_range(tmp_path) -> None:
     )
     assert res.exit_code == 1
     assert "Rango temporal invalido" in res.output
+
+
+def test_audit_and_format_stem_readiness(tmp_path) -> None:
+    from mantekaseek.studio.editor import audit_stem_readiness, format_stem_readiness
+
+    for role in ("drums", "bass", "melody"):
+        (tmp_path / f"trk1_{role}.wav").write_bytes(b"RIFF")
+
+    partial = audit_stem_readiness("trk1", tmp_path)
+    assert partial.readiness_score == 75
+    assert partial.ready_for_hybrid_booth is False
+    assert partial.missing_stems == ("vocals",)
+    assert "PARTIAL (75%)" in format_stem_readiness(partial)
+
+    (tmp_path / "trk1_vocals.wav").write_bytes(b"RIFF")
+    full = audit_stem_readiness("trk1", tmp_path)
+    assert full.ready_for_hybrid_booth is True
+    assert "READY (100%)" in format_stem_readiness(full)
