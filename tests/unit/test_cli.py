@@ -394,3 +394,16 @@ def test_cli_dj_live_hud() -> None:
     )
     assert res.exit_code == 0
     assert "MARTILLOHAMER LIVE BOOTH HUD" in res.stdout
+
+
+def test_cli_studio_template() -> None:
+    res_list = runner.invoke(app, ["studio-template", "--list"])
+    assert res_list.exit_code == 0
+    assert "showcase-card" in res_list.stdout
+
+    res_render = runner.invoke(
+        app,
+        ["studio-template", "--template", "club-peak", "--title", "Boiler Night"],
+    )
+    assert res_render.exit_code == 0
+    assert "Boiler Night" in res_render.stdout
