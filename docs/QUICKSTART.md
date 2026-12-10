@@ -1,8 +1,8 @@
 # Guia rapida - MantekaSeek
 
-## 1. Analizar biblioteca (`analyze`)
+## 1. Analizar biblioteca y auditar huecos (`analyze --summary`)
 
-    .venv/bin/mantekaseek analyze /ruta/a/musica --db mantekaseek.sqlite3
+    .venv/bin/mantekaseek analyze /ruta/a/musica --db mantekaseek.sqlite3 --summary
 
 ## 2. Construir set DJ, ver transiciones y exportar (`set-build`)
 
