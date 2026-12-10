@@ -699,5 +699,28 @@ def dj_cue_sheet_cmd(
     typer.echo(format_booth_cue_sheet(build_booth_cue_sheet(items, bpm=bpm)))
 
 
+@app.command("dj-floor-mix")
+def dj_floor_mix_cmd(
+    from_bpm: Annotated[float, typer.Option("--from-bpm", help="BPM pista saliente")] = 128.0,
+    from_key: Annotated[str, typer.Option("--from-key", help="Camelot pista saliente")] = "8A",
+    to_bpm: Annotated[float, typer.Option("--to-bpm", help="BPM pista entrante")] = 128.0,
+    to_key: Annotated[str, typer.Option("--to-key", help="Camelot pista entrante")] = "9A",
+    phase: Annotated[
+        str,
+        typer.Option("--phase", help="Fase de pista (warm-up, build, peak, valley, climax, outro)"),
+    ] = "peak",
+) -> None:
+    """Sugiere la tecnica de mezcla ideal segun fase de pista, BPM y Camelot."""
+    from mantekaseek.dj.mixer import (
+        TrackCandidateDJ,
+        format_floor_transition,
+        predict_floor_transition,
+    )
+
+    t1 = TrackCandidateDJ("deck_a", "Outgoing", from_bpm, from_key)
+    t2 = TrackCandidateDJ("deck_b", "Incoming", to_bpm, to_key)
+    typer.echo(format_floor_transition(predict_floor_transition(t1, t2, phase=phase)))
+
+
 if __name__ == "__main__":
     app()

@@ -282,3 +282,22 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     )
     assert r5.exit_code == 0
     assert "#01 [c1] Intro" in r5.stdout
+
+    r6 = runner.invoke(
+        app,
+        [
+            "dj-floor-mix",
+            "--from-bpm",
+            "128",
+            "--from-key",
+            "8A",
+            "--to-bpm",
+            "128",
+            "--to-key",
+            "9A",
+            "--phase",
+            "peak",
+        ],
+    )
+    assert r6.exit_code == 0
+    assert "stem bass+drums swap" in r6.stdout

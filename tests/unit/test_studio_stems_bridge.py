@@ -85,3 +85,15 @@ def test_audit_and_format_stem_readiness(tmp_path) -> None:
     full = audit_stem_readiness("trk1", tmp_path)
     assert full.ready_for_hybrid_booth is True
     assert "READY (100%)" in format_stem_readiness(full)
+
+
+def test_plan_and_format_mashup_blueprint() -> None:
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.stems_bridge import format_mashup_blueprint, plan_mashup_blueprint
+
+    inst = TrackCandidateDJ("inst1", "Groove Base", 126.0, "8A")
+    voc = TrackCandidateDJ("voc1", "Acapella Top", 120.0, "9A")
+    bp = plan_mashup_blueprint(inst, voc, intro_bars=16)
+    assert bp.harmonic_ok is True
+    assert bp.pitch_shift_pct == 5.0
+    assert "voc1:vocals" in format_mashup_blueprint(bp)
