@@ -354,3 +354,26 @@ def test_cli_dj_export_xml(tmp_path: Path) -> None:
     assert "Exportacion DJ completada" in res.stdout
     assert out_xml.exists()
     assert out_xml.with_suffix(".engine.json").exists()
+
+
+def test_cli_studio_render_mix_dry_run(tmp_path: Path) -> None:
+    out_wav = tmp_path / "render_out.wav"
+    res = runner.invoke(
+        app,
+        [
+            "studio-render-mix",
+            "--track-a",
+            "deck_a.wav",
+            "--track-b",
+            "deck_b.wav",
+            "--bpm",
+            "130",
+            "--bars",
+            "8",
+            "--output",
+            str(out_wav),
+        ],
+    )
+    assert res.exit_code == 0
+    assert "MARTILLOHAMER Studio Mix Renderer" in res.stdout
+    assert "DRY-RUN" in res.stdout

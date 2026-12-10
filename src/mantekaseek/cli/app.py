@@ -850,5 +850,45 @@ def dj_export_xml_cmd(
     typer.echo(format_export_summary(summary))
 
 
+@app.command("studio-render-mix")
+def studio_render_mix_cmd(
+    track_a: Annotated[str, typer.Option("--track-a", help="Ruta de audio pista A")],
+    track_b: Annotated[str, typer.Option("--track-b", help="Ruta de audio pista B")],
+    output: Annotated[
+        str,
+        typer.Option("--output", "-o", help="Ruta del WAV/FLAC de salida"),
+    ] = "transition_mix.wav",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM de sincronizacion")] = 128.0,
+    key_a: Annotated[str, typer.Option("--key-a", help="Tonalidad Camelot pista A")] = "8A",
+    key_b: Annotated[str, typer.Option("--key-b", help="Tonalidad Camelot pista B")] = "8A",
+    bars: Annotated[int, typer.Option("--bars", help="Duracion de mezcla en compases")] = 8,
+    execute: Annotated[
+        bool,
+        typer.Option("--execute", help="Ejecuta FFmpeg real en disco"),
+    ] = False,
+) -> None:
+    """Calcula y renderiza offline una transicion con corte de subgraves via FFmpeg."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.mix_renderer import (
+        build_stem_transition_plan,
+        format_render_plan,
+        render_stem_transition,
+    )
+
+    ta = TrackCandidateDJ("deck_a", Path(track_a).stem, bpm, key_a)
+    tb = TrackCandidateDJ("deck_b", Path(track_b).stem, bpm, key_b)
+    plan = build_stem_transition_plan(
+        ta,
+        tb,
+        track_a_path=track_a,
+        track_b_path=track_b,
+        output_path=output,
+        bpm=bpm,
+        transition_bars=bars,
+    )
+    res = render_stem_transition(plan, execute=execute)
+    typer.echo(format_render_plan(res))
+
+
 if __name__ == "__main__":
     app()
