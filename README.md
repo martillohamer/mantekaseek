@@ -24,6 +24,10 @@
 
 <p align="center"><img src="assets/martillohamer-architecture.svg" alt="MARTILLOHAMER End-to-End Architecture" width="100%"/></p>
 
+## Booth Telemetry
+
+<p align="center"><img src="assets/martillohamer-telemetry.svg" alt="MARTILLOHAMER Booth Telemetry" width="100%"/></p>
+
 ## Core Modules
 
 | Layer | Module | Key Capabilities |
