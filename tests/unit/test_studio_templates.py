@@ -24,6 +24,8 @@ def test_list_and_build_presentation_templates() -> None:
     md = render_template_output(payload, as_json=False)
     assert "# Club Oviedo" in md
     assert "Intro Groove" in md
+    assert "## Arco Narrativo Sugerido" in md
+    assert "): " in md and "): \n" not in md
 
     raw_json = render_template_output(payload, as_json=True)
     parsed = json.loads(raw_json)
