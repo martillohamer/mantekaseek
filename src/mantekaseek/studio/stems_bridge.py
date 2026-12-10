@@ -104,3 +104,61 @@ def plan_mashup_blueprint(
 
 def format_mashup_blueprint(bp: MashupBlueprint) -> str:
     return f"{bp.summary} | stems={','.join(bp.stem_recipe)}"
+
+
+@dataclass(frozen=True)
+class SessionMarkdownSheet:
+    title: str
+    bpm: float
+    arc_lines: tuple[str, ...]
+    pacing_lines: tuple[str, ...]
+    mashup_summary: str
+
+
+def build_session_markdown(
+    tracks: list[object],
+    *,
+    title: str = "MARTILLOHAMER Session Sheet",
+    bpm: float = 128.0,
+    mashup_summary: str = "sin mashup asignado",
+) -> SessionMarkdownSheet:
+    from mantekaseek.dj.set_builder import audit_set_pacing, plan_narrative_arc
+
+    arc = plan_narrative_arc(len(tracks) or 4)
+    pacing = audit_set_pacing(tracks, bpm=bpm)
+    arc_lines = tuple(
+        (
+            f"- **{seg.phase}** (slot {getattr(seg, 'slot', 1)}, "
+            f"energy {getattr(seg, 'target_energy', 70)}%): "
+            f"{getattr(seg, 'focus', getattr(seg, 'note', ''))}"
+        )
+        for seg in arc
+    )
+    pacing_lines = tuple(
+        (
+            f"- `#{a.from_slot}->{a.to_slot}` **{a.verdict}**: "
+            f"dBPM={a.bpm_delta:+.2f} | dEnergy={a.energy_delta:+d}"
+        )
+        for a in pacing
+    )
+    return SessionMarkdownSheet(
+        title=title.strip() or "MARTILLOHAMER Session Sheet",
+        bpm=float(bpm),
+        arc_lines=arc_lines,
+        pacing_lines=pacing_lines,
+        mashup_summary=mashup_summary,
+    )
+
+
+def format_session_markdown(sheet: SessionMarkdownSheet) -> str:
+    arc_block = "\n".join(sheet.arc_lines) if sheet.arc_lines else "- Sin fases"
+    pacing_block = (
+        "\n".join(sheet.pacing_lines) if sheet.pacing_lines else "- Sin pares suficientes"
+    )
+    return (
+        f"# {sheet.title}\n\n"
+        f"**BPM base:** {sheet.bpm:.1f}\n\n"
+        f"## Arco narrativo\n{arc_block}\n\n"
+        f"## Pacing del set\n{pacing_block}\n\n"
+        f"## Mashup blueprint\n{sheet.mashup_summary}"
+    )

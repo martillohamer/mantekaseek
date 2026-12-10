@@ -325,3 +325,10 @@ def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
     r8 = runner.invoke(app, ["dj-set-audit", "--track", "a:A:126:8A", "--track", "b:B:132:9A"])
     assert r8.exit_code == 0
     assert "#1->2 [WARN]" in r8.stdout
+
+    r9 = runner.invoke(
+        app,
+        ["studio-set-sheet", "--title", "Oviedo", "--track", "a:A:128:8A", "--track", "b:B:129:9A"],
+    )
+    assert r9.exit_code == 0
+    assert "# Oviedo" in r9.stdout

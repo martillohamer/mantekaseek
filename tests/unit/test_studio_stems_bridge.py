@@ -97,3 +97,18 @@ def test_plan_and_format_mashup_blueprint() -> None:
     assert bp.harmonic_ok is True
     assert bp.pitch_shift_pct == 5.0
     assert "voc1:vocals" in format_mashup_blueprint(bp)
+
+
+def test_build_and_format_session_markdown() -> None:
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.stems_bridge import build_session_markdown, format_session_markdown
+
+    tracks = [
+        TrackCandidateDJ("t1", "One", 128.0, "8A"),
+        TrackCandidateDJ("t2", "Two", 129.0, "9A"),
+    ]
+    sheet = build_session_markdown(tracks, title="Club Night", bpm=128.0, mashup_summary="test_bp")
+    md = format_session_markdown(sheet)
+    assert "# Club Night" in md
+    assert "## Arco narrativo" in md
+    assert "test_bp" in md
