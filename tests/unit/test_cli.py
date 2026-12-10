@@ -167,3 +167,44 @@ def test_cli_studio_stems_resolves_stem_dir_and_duration(tmp_path: Path) -> None
     assert "duracion_estimada=11.50s" in res.stdout
     assert str(drums_file) in res.stdout
     assert str(bass_file) in res.stdout
+
+
+def test_cli_set_build_exports_json_and_m3u(tmp_path: Path) -> None:
+    import json
+
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    json_out = tmp_path / "set.json"
+    m3u_out = tmp_path / "set.m3u8"
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "set-build",
+            "--db",
+            str(tmp_path / "missing.sqlite3"),
+            "--length",
+            "3",
+            "--curve",
+            "journey",
+            "--export-json",
+            str(json_out),
+            "--export-m3u",
+            str(m3u_out),
+        ],
+    )
+    assert res.exit_code == 0
+    assert json_out.is_file()
+    assert m3u_out.is_file()
+
+    data = json.loads(json_out.read_text(encoding="utf-8"))
+    assert data["curve"] == "journey"
+    assert len(data["tracks"]) == 3
+    assert len(data["transitions"]) == 2
+    assert "mix_suggestion" in data["transitions"][0]
+
+    m3u_text = m3u_out.read_text(encoding="utf-8")
+    assert m3u_text.startswith("#EXTM3U\n")
+    assert "#EXTINF:-1," in m3u_text

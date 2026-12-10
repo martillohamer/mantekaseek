@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Annotated
 
@@ -306,6 +307,51 @@ def analyze_cmd(
         )
 
 
+def _write_set_json(
+    out_path: Path,
+    curve: str,
+    dj_set: list,
+    transitions: list,
+) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "curve": curve,
+        "tracks": [
+            {
+                "position": idx,
+                "track_id": item.track_id,
+                "title": item.title,
+                "bpm": item.bpm,
+                "camelot": item.camelot,
+            }
+            for idx, item in enumerate(dj_set, start=1)
+        ],
+        "transitions": [
+            {
+                "from_track_id": r.from_track_id,
+                "to_track_id": r.to_track_id,
+                "from_camelot": r.from_camelot,
+                "to_camelot": r.to_camelot,
+                "bpm_delta": r.bpm_delta,
+                "harmonic_relation": r.harmonic_relation,
+                "compatible": r.compatible,
+                "mix_suggestion": r.mix_suggestion,
+            }
+            for r in transitions
+        ],
+    }
+    out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _write_set_m3u(out_path: Path, dj_set: list) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["#EXTM3U"]
+    for item in dj_set:
+        lines.append(f"#EXTINF:-1,{item.title} [{item.camelot} | {item.bpm:.1f} BPM]")
+        lines.append(item.track_id)
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 @app.command("set-build")
 def set_build_cmd(
     db_path: Annotated[
@@ -332,6 +378,14 @@ def set_build_cmd(
         float,
         typer.Option("--max-bpm-delta", help="Margen maximo de diferencia de BPM entre pistas"),
     ] = 5.0,
+    export_json: Annotated[
+        Path | None,
+        typer.Option("--export-json", help="Exporta tracklist y transiciones en JSON"),
+    ] = None,
+    export_m3u: Annotated[
+        Path | None,
+        typer.Option("--export-m3u", help="Exporta playlist M3U para software DJ"),
+    ] = None,
 ) -> None:
     """Construye una sesion DJ armonica y energetica desde SQLite."""
     from mantekaseek.dj.set_builder import (
@@ -370,8 +424,15 @@ def set_build_cmd(
     typer.echo(f"set_tracks={len(dj_set)} | curve={curve}")
     for idx, item in enumerate(dj_set, start=1):
         typer.echo(f"{idx}. {item.track_id}: {item.title} | {item.bpm:.1f} BPM | {item.camelot}")
-    for report in build_set_transitions(dj_set):
+    transitions = build_set_transitions(dj_set)
+    for report in transitions:
         typer.echo(format_set_transition(report))
+    if export_json is not None:
+        _write_set_json(export_json, curve, dj_set, transitions)
+        typer.echo(f"export_json={export_json}")
+    if export_m3u is not None:
+        _write_set_m3u(export_m3u, dj_set)
+        typer.echo(f"export_m3u={export_m3u}")
 
 
 def _parse_stem_spec(spec: str):
