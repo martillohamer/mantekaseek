@@ -20,6 +20,10 @@
 
 > **MARTILLOHAMER BOOTH STANDARD:** Phrase-locked transitions (`8` / `16` / `32` bars), Camelot harmony scoring (`0-100`), contextual crate digging, live HUD telemetry, stem-aware automix (`drums`, `bass`, `melody`, `vocals`), and direct DJ-to-Studio timeline arrangement.
 
+## Architecture Pipeline
+
+<p align="center"><img src="assets/martillohamer-architecture.svg" alt="MARTILLOHAMER End-to-End Architecture" width="100%"/></p>
+
 ## Core Modules
 
 | Layer | Module | Key Capabilities |
