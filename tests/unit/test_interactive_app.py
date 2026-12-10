@@ -119,3 +119,26 @@ def test_interactive_flows_analyze_set_and_stems(tmp_path) -> None:
         output_dir=tmp_path / "out",
     )
     assert "proyecto=live_loops" in str(res_s["summary"])
+
+
+def test_build_and_format_live_set_hud() -> None:
+    from mantekaseek.cli.interactive import build_live_set_hud, format_live_set_hud
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    dj_set = [
+        TrackCandidateDJ("s1", "Warm Intro", 123.0, "8A"),
+        TrackCandidateDJ("s2", "Groove Lift", 124.5, "9A"),
+        TrackCandidateDJ("s3", "Peak Roller", 126.0, "9A"),
+    ]
+    hud = build_live_set_hud(dj_set, current_index=0, curve="journey")
+    assert hud["index"] == 0
+    assert hud["total"] == 3
+    assert hud["now_playing"]["track_id"] == "s1"
+    assert hud["next_up"]["track_id"] == "s2"
+    assert "123.0(8A) -> 124.5(9A)" in hud["bpm_map"]
+
+    rendered = format_live_set_hud(hud)
+    assert "HUD [1/3]" in rendered
+    assert "NOW: s1" in rendered
+    assert "NEXT: s2" in rendered
+    assert "frase=" in rendered

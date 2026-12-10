@@ -398,3 +398,94 @@ def run_interactive_studio_stems(
         "export_plan": plan,
         "project": project,
     }
+
+
+def build_live_set_hud(
+    dj_set: list[Any],
+    *,
+    current_index: int = 0,
+    curve: str = "journey",
+) -> dict[str, Any]:
+    """Construye una vista de control/cabina en tiempo real para una sesion DJ."""
+    from mantekaseek.dj.set_builder import build_set_transitions
+
+    if not dj_set:
+        return {
+            "curve": curve,
+            "index": 0,
+            "total": 0,
+            "now_playing": None,
+            "next_up": None,
+            "transition": None,
+            "bpm_map": "",
+            "avg_score": 0.0,
+        }
+
+    clamped_idx = max(0, min(int(current_index), len(dj_set) - 1))
+    curr = dj_set[clamped_idx]
+    nxt = dj_set[clamped_idx + 1] if clamped_idx + 1 < len(dj_set) else None
+    transitions = build_set_transitions(dj_set)
+    active_transition = transitions[clamped_idx] if clamped_idx < len(transitions) else None
+    avg_score = (
+        round(sum(t.compatibility_score for t in transitions) / len(transitions), 1)
+        if transitions
+        else 100.0
+    )
+    bpm_map = " -> ".join(f"{float(t.bpm):.1f}({str(t.camelot).strip().upper()})" for t in dj_set)
+
+    return {
+        "curve": curve,
+        "index": clamped_idx,
+        "total": len(dj_set),
+        "now_playing": {
+            "track_id": curr.track_id,
+            "artist": getattr(curr, "artist", ""),
+            "title": curr.title,
+            "bpm": float(curr.bpm),
+            "camelot": str(curr.camelot).strip().upper(),
+        },
+        "next_up": (
+            {
+                "track_id": nxt.track_id,
+                "artist": getattr(nxt, "artist", ""),
+                "title": nxt.title,
+                "bpm": float(nxt.bpm),
+                "camelot": str(nxt.camelot).strip().upper(),
+            }
+            if nxt is not None
+            else None
+        ),
+        "transition": active_transition,
+        "bpm_map": bpm_map,
+        "avg_score": avg_score,
+    }
+
+
+def format_live_set_hud(hud: dict[str, Any]) -> str:
+    """Formatea la vista de cabina en una salida compacta de lectura rapida."""
+    if not hud or not hud.get("now_playing"):
+        return "HUD CABINA: sin pistas en el set"
+
+    now = hud["now_playing"]
+    nxt = hud.get("next_up")
+    trans = hud.get("transition")
+    idx_num = int(hud["index"]) + 1
+    total_num = int(hud["total"])
+    curve_name = str(hud["curve"])
+    score_val = float(hud["avg_score"])
+    bpm_map = str(hud["bpm_map"])
+
+    header = f"HUD [{idx_num}/{total_num}] curva={curve_name} score_medio={score_val:.1f}/100"
+    now_line = (
+        f"NOW: {now['track_id']} - {now['artist']} - {now['title']} "
+        f"({now['bpm']:.1f} BPM | {now['camelot']})"
+    )
+    if nxt is None or trans is None:
+        return f"{header}\n{now_line}\nNEXT: fin de set\nMAPA: {bpm_map}"
+
+    next_line = (
+        f"NEXT: {nxt['track_id']} - {nxt['artist']} - {nxt['title']} "
+        f"({nxt['bpm']:.1f} BPM | {nxt['camelot']}) | "
+        f"delta={trans.bpm_delta:+.1f} | frase={trans.phrase_bars}c | {trans.mix_suggestion}"
+    )
+    return f"{header}\n{now_line}\n{next_line}\nMAPA: {bpm_map}"
