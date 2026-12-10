@@ -934,5 +934,63 @@ def dj_live_hud_cmd(
         typer.echo(format_live_booth_dashboard(snap))
 
 
+@app.command("studio-template")
+def studio_template_cmd(
+    template: Annotated[
+        str,
+        typer.Option(
+            "--template",
+            "-t",
+            help="club-peak, deep-warmup, stem-mashup o showcase-card",
+        ),
+    ] = "showcase-card",
+    list_all: Annotated[
+        bool,
+        typer.Option("--list", help="Lista todas las plantillas disponibles"),
+    ] = False,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Devuelve payload JSON estructurado para Web App"),
+    ] = False,
+    tracks: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
+    ] = None,
+    title: Annotated[
+        str,
+        typer.Option("--title", help="Titulo de la presentacion"),
+    ] = "MARTILLOHAMER Showcase",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 128.0,
+) -> None:
+    """Genera vistas Markdown o payloads JSON con plantillas intercambiables."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.templates import (
+        build_template_payload,
+        list_presentation_templates,
+        render_template_output,
+    )
+
+    if list_all:
+        for spec in list_presentation_templates():
+            typer.echo(f"- {spec.template_id}: {spec.name} ({spec.vibe}) -> {spec.description}")
+        return
+
+    items: list[TrackCandidateDJ] = []
+    for idx, raw in enumerate(tracks or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"t{idx}"
+        t_title = parts[1] if len(parts) > 1 and parts[1] else tid
+        t_bpm = float(parts[2]) if len(parts) > 2 and parts[2] else bpm
+        key = parts[3] if len(parts) > 3 and parts[3] else "8A"
+        items.append(TrackCandidateDJ(tid, t_title, t_bpm, key))
+    if not items:
+        items = [
+            TrackCandidateDJ("t1", "Oviedo Midnight Intro", bpm, "8A"),
+            TrackCandidateDJ("t2", "Martillohamer Peak Tool", bpm + 2.0, "9A"),
+        ]
+    payload = build_template_payload(template, items, title=title, bpm=bpm)
+    typer.echo(render_template_output(payload, as_json=as_json))
+
+
 if __name__ == "__main__":
     app()
