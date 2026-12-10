@@ -610,5 +610,66 @@ def studio_stems_cmd(
         typer.echo(f"dry_run_cmd: {' '.join(ff_cmd)}")
 
 
+@app.command("dj-sub-bass")
+def dj_sub_bass_cmd(
+    from_bpm: Annotated[float, typer.Option("--from-bpm", help="BPM pista saliente")] = 126.0,
+    from_key: Annotated[str, typer.Option("--from-key", help="Camelot pista saliente")] = "8A",
+    to_bpm: Annotated[float, typer.Option("--to-bpm", help="BPM pista entrante")] = 126.0,
+    to_key: Annotated[str, typer.Option("--to-key", help="Camelot pista entrante")] = "8A",
+    phrase_bars: Annotated[int, typer.Option("--phrase-bars", help="Compases de fraseo")] = 16,
+) -> None:
+    """Evalua colision de subgraves entre dos pistas y sugiere punto de corte."""
+    from mantekaseek.dj.booth import detect_sub_bass_clash, format_sub_bass_clash
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    t1 = TrackCandidateDJ("deck_a", "Outgoing", from_bpm, from_key)
+    t2 = TrackCandidateDJ("deck_b", "Incoming", to_bpm, to_key)
+    report = detect_sub_bass_clash(t1, t2, phrase_bars=phrase_bars)
+    typer.echo(format_sub_bass_clash(report))
+
+
+@app.command("dj-loop-rescue")
+def dj_loop_rescue_cmd(
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM actual del deck")] = 128.0,
+    remaining: Annotated[
+        float, typer.Option("--remaining", help="Segundos restantes de cola")
+    ] = 4.0,
+    track_id: Annotated[str, typer.Option("--track-id", help="Identificador del deck")] = "deck_a",
+) -> None:
+    """Calcula un bucle de rescate de emergencia en cabina."""
+    from mantekaseek.dj.booth import format_loop_rescue, plan_loop_rescue
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+
+    track = TrackCandidateDJ(track_id, track_id, bpm, "8A")
+    plan = plan_loop_rescue(track, remaining_seconds=remaining, default_bpm=bpm)
+    typer.echo(format_loop_rescue(plan))
+
+
+@app.command("dj-arc")
+def dj_arc_cmd(
+    length: Annotated[int, typer.Option("--length", help="Numero de pistas de la sesion")] = 8,
+    curve: Annotated[
+        str, typer.Option("--curve", help="Curva energetica (journey, peak)")
+    ] = "journey",
+) -> None:
+    """Planifica el arco narrativo y los picos de energia de un set."""
+    from mantekaseek.dj.set_builder import format_narrative_arc, plan_narrative_arc
+
+    segments = plan_narrative_arc(length, curve=curve)
+    typer.echo(format_narrative_arc(segments))
+
+
+@app.command("studio-stem-readiness")
+def studio_stem_readiness_cmd(
+    track_id: Annotated[str, typer.Argument(..., help="ID o prefijo de pista a auditar")],
+    stem_dir: Annotated[Path, typer.Option("--stem-dir", help="Carpeta con stems")] = Path("stems"),
+) -> None:
+    """Audita si una pista cuenta con los 4 stems listos para cabina hibrida."""
+    from mantekaseek.studio.editor import audit_stem_readiness, format_stem_readiness
+
+    report = audit_stem_readiness(track_id, stem_dir)
+    typer.echo(format_stem_readiness(report))
+
+
 if __name__ == "__main__":
     app()

@@ -235,3 +235,44 @@ def test_cli_analyze_summary_reports_stats_and_gaps(tmp_path: Path) -> None:
     assert "resumen: pistas=2" in res.stdout
     assert "top_camelot=" in res.stdout
     assert "huecos=" in res.stdout
+
+
+def test_cli_martillohamer_booth_and_studio_commands(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from mantekaseek.cli.app import app
+
+    runner = CliRunner()
+
+    r1 = runner.invoke(
+        app,
+        [
+            "dj-sub-bass",
+            "--from-bpm",
+            "126",
+            "--from-key",
+            "8A",
+            "--to-bpm",
+            "132",
+            "--to-key",
+            "2B",
+        ],
+    )
+    assert r1.exit_code == 0
+    assert "severity=HIGH" in r1.stdout
+
+    r2 = runner.invoke(
+        app, ["dj-loop-rescue", "--bpm", "120", "--remaining", "1.5", "--track-id", "deck_1"]
+    )
+    assert r2.exit_code == 0
+    assert "loop_rescue [deck_1]: 1c (2.00s)" in r2.stdout
+
+    r3 = runner.invoke(app, ["dj-arc", "--length", "6", "--curve", "journey"])
+    assert r3.exit_code == 0
+    assert "#1:warm-up" in r3.stdout
+
+    for role in ("drums", "bass", "melody", "vocals"):
+        (tmp_path / f"mh1_{role}.wav").write_bytes(b"RIFF")
+    r4 = runner.invoke(app, ["studio-stem-readiness", "mh1", "--stem-dir", str(tmp_path)])
+    assert r4.exit_code == 0
+    assert "READY (100%)" in r4.stdout
