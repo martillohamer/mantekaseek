@@ -88,3 +88,7 @@
 1. **Audita y estructura el set** (`dj-set-audit` / `dj-live-hud`) comprobando BPM, tonalidad Camelot y riesgo de choque de subgraves.
 2. **Prepara transiciones o stems offline** (`studio-render-mix`) aplicando corte *high-pass* y *crossfade* sincronizado al compás.
 3. **Exporta a hardware o documenta la sesión** (`dj-export-xml` para Rekordbox/Engine DJ y `studio-set-sheet` para hoja de sesión).
+
+## MARTILLOHAMER Showcase & Press-Kit
+
+Consulta la tarjeta ejecutiva generada con `studio-template --template showcase-card` en [`showcase.md`](showcase.md), lista para web app, press-kit o presentación de sesión.
