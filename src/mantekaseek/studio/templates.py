@@ -558,6 +558,28 @@ def render_live_studio_client_html(
             data-preset="showcase-card">showcase-card</button>
         </div>
 
+        <label>Sesiones rapidas de prueba</label>
+        <div class="actions" style="margin-top:4px;margin-bottom:8px;">
+          <button type="button" class="btn-secondary quick-preset-btn"
+            data-q-tpl="club-peak" data-q-bpm="130.0"
+            data-q-title="MARTILLOHAMER Club Peak 130"
+            data-q-tracks="t1:Nordic Pressure:129.0:8A&#10;"
+              "t2:Iron Hammer:130.0:9A&#10;"
+              "t3:Cantabrian Bassline:131.0:10A">Club Peak 130 BPM</button>
+          <button type="button" class="btn-secondary quick-preset-btn"
+            data-q-tpl="deep-warmup" data-q-bpm="124.0"
+            data-q-title="MARTILLOHAMER Deep Warmup 124"
+            data-q-tracks="w1:Mist Over Nalón:123.0:5A&#10;"
+              "w2:Subterranean Pulse:124.0:6A&#10;"
+              "w3:Late Night Drift:124.5:7A">Warmup 124 BPM</button>
+          <button type="button" class="btn-secondary quick-preset-btn"
+            data-q-tpl="stem-mashup" data-q-bpm="128.0"
+            data-q-title="MARTILLOHAMER Stem Lab 128"
+            data-q-tracks="s1:Steel Vocal Acapella:128.0:8A&#10;"
+              "s2:Industrial Drum Stem:128.0:8A&#10;"
+              "s3:Sub Rework Bus:128.0:11B">Stem Mashup 128 BPM</button>
+        </div>
+
         <label for="session-title">Titulo de sesion</label>
         <input id="session-title" type="text" value="{init_title}" />
 
@@ -572,6 +594,10 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         <div class="actions">
           <button type="button" class="btn-primary" id="apply-btn">Actualizar /api/preset</button>
           <button type="button" class="btn-secondary" id="copy-md-btn">Copiar Markdown</button>
+          <button type="button" class="btn-secondary"
+            id="dl-json-btn">Descargar JSON</button>
+          <button type="button" class="btn-secondary"
+            id="dl-md-btn">Descargar Markdown</button>
         </div>
       </section>
 
@@ -640,6 +666,7 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           throw new Error(`HTTP ${{res.status}}`);
         }}
         const data = await res.json();
+        latestPayload = data;
         document.documentElement.style.setProperty("--accent", data.accent_hex || "#FF3B30");
         headingEl.textContent = `${{data.title}} · ${{data.template_name}}`;
         vibeEl.textContent = `${{data.vibe}} · ${{data.default_bars}} compases`;
@@ -673,6 +700,53 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
 
     document.getElementById("apply-btn").addEventListener("click", refreshPreset);
     bpmEl.addEventListener("change", refreshPreset);
+
+    let latestPayload = null;
+
+    function triggerDownload(filename, content, mime) {{
+      const blob = new Blob([content], {{ type: mime }});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }}
+
+    document.querySelectorAll(".quick-preset-btn").forEach((btn) => {{
+      btn.addEventListener("click", () => {{
+        currentTemplate = btn.dataset.qTpl || "club-peak";
+        titleEl.value = btn.dataset.qTitle || "MARTILLOHAMER Session";
+        bpmEl.value = btn.dataset.qBpm || "128.0";
+        tracksEl.value = btn.dataset.qTracks || "";
+        refreshPreset();
+      }});
+    }});
+
+    document.getElementById("dl-json-btn").addEventListener("click", () => {{
+      if (!latestPayload) {{
+        return;
+      }}
+      const slug = `${{currentTemplate}}-${{Number(latestPayload.bpm || 128).toFixed(0)}}bpm`;
+      triggerDownload(
+        `${{slug}}.json`,
+        JSON.stringify(latestPayload, null, 2),
+        "application/json;charset=utf-8"
+      );
+      statusEl.textContent = `Descargado ${{slug}}.json`;
+    }});
+
+    document.getElementById("dl-md-btn").addEventListener("click", () => {{
+      const text = mdEl.textContent || "";
+      if (!text) {{
+        return;
+      }}
+      const slug = `${{currentTemplate}}-${{Number(bpmEl.value || 128).toFixed(0)}}bpm`;
+      triggerDownload(`${{slug}}.md`, text, "text/markdown;charset=utf-8");
+      statusEl.textContent = `Descargado ${{slug}}.md`;
+    }});
 
     document.getElementById("copy-md-btn").addEventListener("click", async () => {{
       if (navigator.clipboard && mdEl.textContent) {{

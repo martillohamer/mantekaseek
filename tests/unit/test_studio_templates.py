@@ -115,6 +115,8 @@ def test_serve_live_studio_client_route() -> None:
                 body = resp.read().decode("utf-8")
                 assert "Live Preset &amp; Crate Studio" in body
                 assert "/api/preset?" in body
+                assert "Descargar JSON" in body
+                assert "Club Peak 130 BPM" in body
             break
         except URLError:
             time.sleep(0.05)
