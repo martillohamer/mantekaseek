@@ -61,11 +61,38 @@ def list_presentation_templates() -> tuple[PresentationTemplateSpec, ...]:
     return tuple(TEMPLATE_REGISTRY.values())
 
 
+def _audit_camelot_transition(prev_camelot: str, curr_camelot: str) -> tuple[str, str]:
+    """Devuelve (estado, etiqueta) para una transición entre dos códigos Camelot."""
+    a = prev_camelot.strip().upper()
+    b = curr_camelot.strip().upper()
+    if len(a) < 2 or len(b) < 2 or a[-1] not in ("A", "B") or b[-1] not in ("A", "B"):
+        return ("atencion", f"{a or '?'} → {b or '?'} (Revisar)")
+    try:
+        num_a = int(a[:-1])
+        num_b = int(b[:-1])
+    except ValueError:
+        return ("atencion", f"{a} → {b} (Revisar)")
+    if not (1 <= num_a <= 12 and 1 <= num_b <= 12):
+        return ("atencion", f"{a} → {b} (Revisar)")
+
+    mode_a = a[-1]
+    mode_b = b[-1]
+    if num_a == num_b and mode_a == mode_b:
+        return ("limpia", f"{a} → {b} (Misma clave)")
+    if num_a == num_b and mode_a != mode_b:
+        return ("limpia", f"{a} → {b} (Relativa A/B)")
+    diff = (num_b - num_a) % 12
+    if mode_a == mode_b and diff in (1, 11):
+        return ("limpia", f"{a} → {b} (Paso armónico)")
+    return ("atencion", f"{a} → {b} (Salto / Stems)")
+
+
 def build_template_payload(
     template_id: str,
     tracks: Sequence[TrackCandidateDJ],
     title: str = "MARTILLOHAMER Session",
     bpm: float = 128.0,
+    bars: int | None = None,
 ) -> dict[str, object]:
     """Genera tanto el payload JSON para Web App como el Markdown estilizado."""
     key = template_id.strip().lower()
@@ -74,26 +101,39 @@ def build_template_payload(
         raise ValueError(f"Plantilla desconocida: {template_id}. Opciones: {valid}")
 
     spec = TEMPLATE_REGISTRY[key]
+    effective_bars = bars if bars in (8, 16, 32) else spec.default_bars
     arc = plan_narrative_arc(max(1, len(tracks)))
     pacing = audit_set_pacing(list(tracks), bpm=bpm) if len(tracks) >= 2 else None
 
-    track_rows = [
-        {
-            "position": idx,
-            "id": t.track_id,
-            "title": t.title,
-            "bpm": round(float(t.bpm), 2),
-            "camelot": t.camelot,
-        }
-        for idx, t in enumerate(tracks, start=1)
-    ]
+    track_rows: list[dict[str, object]] = []
+    camelot_transitions: list[str] = []
+    for idx, t in enumerate(tracks, start=1):
+        if idx == 1:
+            harmony_status = "inicio"
+            harmony_label = f"{t.camelot} (Base)"
+        else:
+            harmony_status, harmony_label = _audit_camelot_transition(
+                tracks[idx - 2].camelot, t.camelot
+            )
+            camelot_transitions.append(harmony_label)
+        track_rows.append(
+            {
+                "position": idx,
+                "id": t.track_id,
+                "title": t.title,
+                "bpm": round(float(t.bpm), 2),
+                "camelot": t.camelot,
+                "harmony_status": harmony_status,
+                "harmony_label": harmony_label,
+            }
+        )
 
     md_lines = [
         f"# {title} — *{spec.name}*",
         "",
         (
             f"> **{spec.vibe}** · BPM Base: `{bpm:.1f}` · "
-            f"Mezcla sugerida: `{spec.default_bars} compases` · Color: `{spec.accent_hex}`"
+            f"Mezcla sugerida: `{effective_bars} compases` · Color: `{spec.accent_hex}`"
         ),
         "",
         f"_{spec.description}_",
@@ -126,6 +166,10 @@ def build_template_payload(
         )
         md_lines.append(f"- **{phase}** (`{energy}%` energía): {focus}")
 
+    if camelot_transitions:
+        joined_camelot = " | ".join(camelot_transitions)
+        md_lines.extend(["", f"**Auditoría Camelot:** `{joined_camelot}`"])
+
     if pacing is not None:
         verdict = getattr(pacing, "verdict", getattr(pacing, "summary", "OK"))
         md_lines.extend(["", f"**Auditoría de Pacing:** `{verdict}`"])
@@ -138,6 +182,8 @@ def build_template_payload(
         "vibe": spec.vibe,
         "accent_hex": spec.accent_hex,
         "default_bars": spec.default_bars,
+        "bars": effective_bars,
+        "camelot_audit": camelot_transitions,
         "title": title,
         "bpm": round(float(bpm), 2),
         "tracks": track_rows,
@@ -586,6 +632,13 @@ def render_live_studio_client_html(
         <label for="session-bpm">BPM base</label>
         <input id="session-bpm" type="number" step="0.5" min="60" max="210" value="{init_bpm}" />
 
+        <label for="bars-select">Fraseo / Compases</label>
+        <select id="bars-select">
+          <option value="8">8 compases</option>
+          <option value="16">16 compases</option>
+          <option value="32">32 compases</option>
+        </select>
+
         <label for="tracks-input">Pistas (una por linea: id:titulo:bpm:camelot)</label>
         <textarea id="tracks-input">t1:Nordic Pressure:129.0:8A
 t2:Iron Hammer:130.0:9A
@@ -612,7 +665,7 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
 
         <table>
           <thead>
-            <tr><th>#</th><th>Track</th><th>BPM</th><th>Camelot</th></tr>
+            <tr><th>#</th><th>Track</th><th>BPM</th><th>Camelot</th><th>Armonía</th></tr>
           </thead>
           <tbody id="tracks-tbody"></tbody>
         </table>
@@ -632,8 +685,10 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
     const headingEl = document.getElementById("preset-heading");
     const vibeEl = document.getElementById("preset-vibe");
     const bpmLabelEl = document.getElementById("preset-bpm-label");
+    const barsEl = document.getElementById("bars-select");
     const tbodyEl = document.getElementById("tracks-tbody");
     const mdEl = document.getElementById("md-output");
+    let userSelectedBars = null;
 
     function syncTabStyles() {{
       document.querySelectorAll(".preset-btn").forEach((btn) => {{
@@ -651,11 +706,15 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
     async function refreshPreset() {{
       syncTabStyles();
       statusEl.textContent = "Consultando /api/preset…";
-      const params = new URLSearchParams({{
+      const queryObj = {{
         template: currentTemplate,
         title: titleEl.value.trim() || "MARTILLOHAMER Session",
         bpm: String(bpmEl.value || "130.0"),
-      }});
+      }};
+      if (userSelectedBars !== null) {{
+        queryObj.bars = String(userSelectedBars);
+      }}
+      const params = new URLSearchParams(queryObj);
       for (const line of parseTrackLines()) {{
         params.append("track", line);
       }}
@@ -668,19 +727,25 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         const data = await res.json();
         latestPayload = data;
         document.documentElement.style.setProperty("--accent", data.accent_hex || "#FF3B30");
+        const activeBars = Number(data.bars || data.default_bars || 8);
+        if (barsEl) {{
+          barsEl.value = String(activeBars);
+        }}
         headingEl.textContent = `${{data.title}} · ${{data.template_name}}`;
-        vibeEl.textContent = `${{data.vibe}} · ${{data.default_bars}} compases`;
+        vibeEl.textContent = `${{data.vibe}} · ${{activeBars}} compases`;
         bpmLabelEl.textContent = `${{Number(data.bpm).toFixed(1)}} BPM`;
 
         tbodyEl.innerHTML = "";
         for (const row of data.tracks || []) {{
           const tr = document.createElement("tr");
           const bpmText = Number(row.bpm).toFixed(1);
+          const harmonyText = row.harmony_label || row.camelot || "";
           tr.innerHTML =
             `<td>#${{row.position}}</td>`
             + `<td><strong>${{row.title}}</strong> <code>${{row.id}}</code></td>`
             + `<td>${{bpmText}}</td>`
-            + `<td><code>${{row.camelot}}</code></td>`;
+            + `<td><code>${{row.camelot}}</code></td>`
+            + `<td><span>${{harmonyText}}</span></td>`;
           tbodyEl.appendChild(tr);
         }}
 

@@ -155,3 +155,24 @@ def test_quick_preset_html_has_entities_decode_fix() -> None:
 
     result = _parse_track_lines(tracks_decoded)
     assert len(result) == 2, f"Expected 2 tracks after decoding, got {len(result)}: {result}"
+
+
+def test_camelot_audit_and_custom_bars_in_payload() -> None:
+    """Verifica el cálculo de compatibilidad Camelot y el selector de compases (8, 16, 32)."""
+    from mantekaseek.dj.set_builder import TrackCandidateDJ
+    from mantekaseek.studio.templates import build_template_payload
+
+    tracks = [
+        TrackCandidateDJ("t1", "Track A", 128.0, "8A"),
+        TrackCandidateDJ("t2", "Track B", 129.0, "9A"),
+        TrackCandidateDJ("t3", "Track C", 130.0, "2B"),
+    ]
+    payload = build_template_payload("club-peak", tracks, title="Test Audit", bpm=129.0, bars=32)
+
+    assert payload["bars"] == 32
+    assert "`32 compases`" in str(payload["markdown"])
+    rows = payload["tracks"]
+    assert isinstance(rows, list)
+    assert rows[1]["harmony_status"] == "limpia"
+    assert rows[2]["harmony_status"] == "atencion"
+    assert "Auditoría Camelot:" in str(payload["markdown"])
