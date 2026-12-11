@@ -627,6 +627,12 @@ def render_live_studio_client_html(
             data-q-tracks="s1:Steel Vocal Acapella:128.0:8A&#10;"
               "s2:Industrial Drum Stem:128.0:8A&#10;"
               "s3:Sub Rework Bus:128.0:11B">Stem Mashup 128 BPM</button>
+          <button type="button" class="btn-secondary quick-preset-btn"
+            data-q-tpl="stem-mashup" data-q-bpm="128.0"
+            data-q-title="MARTILLOHAMER Mix Armónico 128"
+            data-q-tracks="m1:Asturian Synth:127.0:7A&#10;"
+              "m2:Hammer Groove:128.0:8A&#10;"
+              "m3:Warehouse Tension:128.5:2B">Mix Armónico 128 BPM</button>
         </div>
 
         <label for="session-title">Titulo de sesion</label>
