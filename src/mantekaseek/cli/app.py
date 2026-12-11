@@ -739,14 +739,28 @@ def studio_mashup_cmd(
     voc_bpm: Annotated[float, typer.Option("--voc-bpm", help="BPM vocal")] = 126.0,
     voc_key: Annotated[str, typer.Option("--voc-key", help="Camelot vocal")] = "8A",
     intro_bars: Annotated[int, typer.Option("--intro-bars", help="Compases de entrada")] = 16,
+    voc_density: Annotated[
+        float, typer.Option("--voc-density", help="Densidad vocal (0-1)")
+    ] = 0.85,
+    inst_drums: Annotated[
+        float, typer.Option("--inst-drums", help="Densidad drums inst (0-1)")
+    ] = 0.8,
 ) -> None:
     """Genera un plano de mashup con ajuste de pitch y receta de stems."""
+    from mantekaseek.dj.mashup_engine import StemProfile, evaluate_stem_mashup
     from mantekaseek.dj.mixer import TrackCandidateDJ
     from mantekaseek.studio.stems_bridge import format_mashup_blueprint, plan_mashup_blueprint
 
     t_inst = TrackCandidateDJ(inst_id, inst_id, inst_bpm, inst_key)
     t_voc = TrackCandidateDJ(voc_id, voc_id, voc_bpm, voc_key)
     typer.echo(format_mashup_blueprint(plan_mashup_blueprint(t_inst, t_voc, intro_bars=intro_bars)))
+    sug = evaluate_stem_mashup(
+        t_voc,
+        t_inst,
+        StemProfile(vocals=voc_density, drums=0.4, bass=0.4, other=0.3),
+        StemProfile(vocals=0.1, drums=inst_drums, bass=0.6, other=0.4),
+    )
+    typer.echo(f"Receta Stems: {sug.recipe} (choque={sug.clash_score}/100) | {sug.notes}")
 
 
 @app.command("dj-set-audit")
@@ -774,7 +788,20 @@ def dj_set_audit_cmd(
             TrackCandidateDJ("p1", "One", bpm, "8A"),
             TrackCandidateDJ("p2", "Two", bpm + 6.0, "9A"),
         ]
+    from mantekaseek.dj.mashup_engine import (
+        simulate_energy_and_phrasing,
+        suggest_rhythmic_loops,
+    )
+
     typer.echo(format_set_pacing(audit_set_pacing(items, bpm=bpm)))
+    for pt in simulate_energy_and_phrasing(items):
+        if pt.alert:
+            typer.echo(f"Alerta Energia [{pt.track_id}]: {pt.alert} (frase={pt.phrase_bars}c)")
+    for lp in suggest_rhythmic_loops(items):
+        typer.echo(
+            f"Loop Sugerido [{lp.from_track_id}->{lp.to_track_id}]: "
+            f"{lp.loop_beats:g} beats ({lp.loop_duration_ms:.0f} ms, {lp.cut_mode})"
+        )
 
 
 @app.command("studio-set-sheet")

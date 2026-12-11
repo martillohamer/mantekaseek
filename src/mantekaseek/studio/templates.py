@@ -7,6 +7,10 @@ import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from mantekaseek.dj.mashup_engine import (
+    simulate_energy_and_phrasing,
+    suggest_rhythmic_loops,
+)
 from mantekaseek.dj.mixer import TrackCandidateDJ
 from mantekaseek.dj.set_builder import audit_set_pacing, plan_narrative_arc
 
@@ -198,6 +202,25 @@ def build_template_payload(
         verdict = getattr(pacing, "verdict", getattr(pacing, "summary", "OK"))
         md_lines.extend(["", f"**Auditoría de Pacing:** `{verdict}`"])
 
+    energy_points = simulate_energy_and_phrasing(list(tracks))
+    loop_plans = suggest_rhythmic_loops(list(tracks))
+
+    if energy_points:
+        md_lines.extend(["", "## Energía, Fraseo & Loops", ""])
+        for pt in energy_points:
+            alert_txt = f" · ⚠ {pt.alert}" if pt.alert else ""
+            md_lines.append(
+                f"- **#{pt.index} {pt.title}**: energía `{pt.energy_level:.1f}` "
+                f"(acum. `{pt.cumulative_energy:.1f}`) · frase `{pt.phrase_bars}c`{alert_txt}"
+            )
+    if loop_plans:
+        md_lines.append("")
+        for lp in loop_plans:
+            md_lines.append(
+                f"- **Loop {lp.from_track_id}→{lp.to_track_id}**: `{lp.loop_beats:g} beats` "
+                f"(`{lp.loop_duration_ms:.0f} ms`, `{lp.cut_mode}`)"
+            )
+
     bin_summary = (
         f"ffmpeg={'ok' if binaries_diag['ffmpeg'] else 'missing'}, "
         f"ffprobe={'ok' if binaries_diag['ffprobe'] else 'missing'}"
@@ -215,6 +238,27 @@ def build_template_payload(
         "bars": effective_bars,
         "camelot_audit": camelot_transitions,
         "tempo_transitions": tempo_flags,
+        "energy_phrasing": [
+            {
+                "index": pt.index,
+                "track_id": pt.track_id,
+                "energy_level": pt.energy_level,
+                "cumulative_energy": pt.cumulative_energy,
+                "phrase_bars": pt.phrase_bars,
+                "alert": pt.alert,
+            }
+            for pt in energy_points
+        ],
+        "rhythmic_loops": [
+            {
+                "from_track_id": lp.from_track_id,
+                "to_track_id": lp.to_track_id,
+                "loop_beats": lp.loop_beats,
+                "loop_duration_ms": lp.loop_duration_ms,
+                "cut_mode": lp.cut_mode,
+            }
+            for lp in loop_plans
+        ],
         "binaries_diagnostic": binaries_diag,
         "title": title,
         "bpm": round(float(bpm), 2),
