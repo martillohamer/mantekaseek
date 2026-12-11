@@ -203,17 +203,18 @@ def test_copy_tracklist_bpm_alert_and_markdown_columns() -> None:
 
 def test_template_payload_includes_tempo_transitions_and_binaries_diagnostic(monkeypatch) -> None:
     import shutil
+
     from mantekaseek.dj.mixer import TrackCandidateDJ
-    from mantekaseek.studio.templates import render_studio_template_payload
+    from mantekaseek.studio.templates import build_template_payload
 
     monkeypatch.setattr(
         shutil, "which", lambda name: f"/usr/bin/{name}" if name == "ffmpeg" else None
     )
     tracks = [
-        TrackCandidateDJ(track_id="a1", title="Intro", artist="DJ", bpm=70.0, camelot="8A"),
-        TrackCandidateDJ(track_id="a2", title="Drop", artist="DJ", bpm=140.0, camelot="8A"),
+        TrackCandidateDJ("a1", "Intro", 70.0, "8A"),
+        TrackCandidateDJ("a2", "Drop", 140.0, "8A"),
     ]
-    payload = render_studio_template_payload("martillohamer", tracks=tracks, bpm=70.0)
+    payload = build_template_payload("martillohamer", tracks=tracks, bpm=70.0)
     assert payload["binaries_diagnostic"] == {"ffmpeg": True, "ffprobe": False}
     assert any("double-time" in item for item in payload["tempo_transitions"])
     assert "**Diagnóstico Binarios:** `ffmpeg=ok, ffprobe=missing`" in payload["markdown"]

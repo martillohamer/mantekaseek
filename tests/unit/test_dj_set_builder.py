@@ -206,9 +206,9 @@ def test_set_transition_report_exposes_tempo_mode_and_effective_delta() -> None:
     from mantekaseek.dj.set_builder import build_set_transitions, format_set_transition
 
     tracks = [
-        TrackCandidateDJ(track_id="t1", title="One", artist="A", bpm=140.0, camelot="8A"),
-        TrackCandidateDJ(track_id="t2", title="Two", artist="B", bpm=70.0, camelot="8A"),
-        TrackCandidateDJ(track_id="t3", title="Three", artist="C", bpm=140.0, camelot="8A"),
+        TrackCandidateDJ("t1", "One", 140.0, "8A"),
+        TrackCandidateDJ("t2", "Two", 70.0, "8A"),
+        TrackCandidateDJ("t3", "Three", 140.0, "8A"),
     ]
     reports = build_set_transitions(tracks)
     assert len(reports) == 2
