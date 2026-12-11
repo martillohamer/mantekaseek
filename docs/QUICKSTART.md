@@ -23,3 +23,7 @@ Abre `http://127.0.0.1:8787/studio` para auditar transiciones Camelot en vivo, a
     .venv/bin/ruff check src tests
     .venv/bin/ruff format --check src tests
     .venv/bin/pytest --tb=short
+## 6. Exportar bundle multipista y auditar salud de biblioteca
+
+    .venv/bin/mantekaseek studio-bundle-export --name "Martillohamer Set" --out out_bundle --profile martillohamer-club --formats wav,mp3,m3u8,json,xml --bpm 127.0
+    .venv/bin/mantekaseek library-health --track "1:Track A:126.0:8A:-1.5" --track "2:Track B::9A:-2.0"

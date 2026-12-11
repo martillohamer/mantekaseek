@@ -3,7 +3,7 @@
 ## Estado actual
 
 - **Rama:** `dev`
-- **Suite de pruebas:** `227 passed` (`pytest --tb=short`)
+- **Suite de pruebas:** `242 passed` (`pytest --tb=short`)
 - **Calidad de codigo:** `ruff check` y `ruff format --check` aprobados
 
 ## Cambios consolidados
@@ -14,6 +14,10 @@
 - **Sonda y render (`library/analyzer.py`, `studio/editor.py`):** `AudioProbeInfo`, `probe_audio_metadata`, `probe_lufs_with_ffmpeg` y `render_studio_audio` con `source_files` conectado a `build_ffmpeg_studio_command`.
 - **Hybrid Booth, HUD y exportación (`dj/booth.py`, `dj/exporter.py`, `cli/interactive.py`):** `detect_sub_bass_clash`, `plan_narrative_arc`, `build_booth_cue_sheet`, `plan_loop_rescue`, `build_stem_aware_automix`, `build_live_set_hud`, `dig_contextual_candidates` y exportación XML/M3U/JSON.
 
+- **Motor de mashups, energía y loops (`dj/mashup_engine.py`):** detección de choque de capas (`vocals`, `bass`, `drums`, `other`), recetas de transición, simulación de energía acumulada en compases (`8`, `16`, `32`) y loops rítmicos (`0.5` a `4.0` beats).
+- **Multipista de stems, exportación y perfiles de cabina (`studio/multitrack.py`, `studio/templates.py`):** bloques `StemClipBlock`, preescucha rápida, exportación multiformato (`WAV`, `MP3`, `M3U8`, `JSON`, `XML`), perfiles **MARTILLOHAMER** (`-9.5` / `-11.5` / `-14.0` LUFS) y panel `#martillohamer-booth-panel` en `/studio`.
+- **Salud de biblioteca, cola unificada y snapshots (`library/workflow.py`, `cli/app.py`):** `audit_library_health`, `UnifiedDownloadPipeline`, `SessionHistoryStore` y comandos CLI `studio-bundle-export` y `library-health`.
+
 ## MARTILLOHAMER Booth & Studio Suite
-- **227/227 tests** passing (`pytest --tb=short`), `ruff check` & `ruff format --check` clean.
+- **242/242 tests** passing (`pytest --tb=short`), `ruff check` & `ruff format --check` clean.
 - **Visual Assets:** `assets/martillohamer-banner.svg`, `assets/martillohamer-architecture.svg`, `assets/martillohamer-telemetry.svg`.

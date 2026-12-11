@@ -9,7 +9,7 @@
 **Signature by [`@martillohamer`](https://github.com/martillohamer)** — *Built for real booths, tight phrasing, and zero-fluff audio workflows.*
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)
-![Tests](https://img.shields.io/badge/pytest-227%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
+![Tests](https://img.shields.io/badge/pytest-242%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
 ![Lint](https://img.shields.io/badge/ruff-clean-1e1b4b?style=for-the-badge&logo=ruff&logoColor=a5b4fc)
 ![Branch](https://img.shields.io/badge/branch-dev-7c2d12?style=for-the-badge&logo=git&logoColor=fdba74)
 ![Engine](https://img.shields.io/badge/FFmpeg-Audio%20Pipeline-111827?style=for-the-badge&logo=ffmpeg&logoColor=f43f5e)
@@ -95,3 +95,9 @@
 ## MARTILLOHAMER Showcase & Press-Kit
 
 Consulta la tarjeta ejecutiva generada con `studio-template --template showcase-card` en [`showcase.md`](showcase.md), lista para web app, press-kit o presentación de sesión.
+## New Modules & CLI Commands (Booth, Multitrack & Library Workflow)
+
+- **Mashup & Phrasing Engine (`mantekaseek.dj.mashup_engine`):** Stem collision checks (`vocals`, `bass`, `drums`, `other`), transition recipes, cumulative energy & phrase simulation (`8` / `16` / `32` bars), and loop suggestions (`0.5` to `4.0` beats).
+- **Multitrack Timeline & Booth Profiles (`mantekaseek.studio.multitrack`):** Editable `StemClipBlock` layers, fast preview windows, multi-format batch export (`WAV`, `MP3`, `M3U8`, `JSON`, `XML`), and `MARTILLOHAMER` booth profiles (`martillohamer-club`, `martillohamer-broadcast`, `martillohamer-vinyl-warm`).
+- **Library Health, Pipeline & Snapshots (`mantekaseek.library.workflow`):** Metadata & peak/duplicate auditing (`audit_library_health`), unified download-to-studio queue (`UnifiedDownloadPipeline`), and session snapshots with diffs & rollback (`SessionHistoryStore`).
+- **CLI Commands:** `studio-bundle-export` and `library-health` alongside `studio-serve`, `studio-mashup`, and `dj-set-audit`.
