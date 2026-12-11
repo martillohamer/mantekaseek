@@ -882,20 +882,53 @@ def build_ffmpeg_studio_command(
     for inp in inputs:
         cmd.extend(["-i", str(inp)])
 
+    cut_by_target: dict[str, StudioOperation] = {}
+    for c_op in cut_ops:
+        for tgt in c_op.targets:
+            cut_by_target[tgt] = c_op
+
+    ordered_targets: list[str] = []
+    for target in list_project_targets(project):
+        if target in sources and target not in ordered_targets:
+            ordered_targets.append(target)
+    if not ordered_targets and sources:
+        ordered_targets.append(next(iter(sources.keys())))
+
     filters: list[str] = []
-    if inputs:
-        if len(inputs) >= 2 and merge_ops:
+    prepared_labels: list[str] = []
+    for idx, _inp in enumerate(inputs):
+        tgt_name = ordered_targets[idx] if idx < len(ordered_targets) else ""
+        op = cut_by_target.get(tgt_name) or (cut_ops[0] if idx == 0 and cut_ops else None)
+        chain_parts: list[str] = []
+        if op is not None and op.end_sec > op.start_sec:
+            chain_parts.append(f"atrim=start={op.start_sec:.3f}:end={op.end_sec:.3f}")
+            chain_parts.append("asetpts=PTS-STARTPTS")
+        repeat_count = max(1, int(op.repeat)) if op is not None else 1
+        cur_label = f"[{idx}:a]"
+        if chain_parts:
+            seg_label = f"[seg_{idx}]"
+            filters.append(f"{cur_label}{','.join(chain_parts)}{seg_label}")
+            cur_label = seg_label
+        if repeat_count > 1:
+            rep_inputs = "".join(cur_label for _ in range(repeat_count))
+            rep_label = f"[rep_{idx}]"
+            filters.append(f"{rep_inputs}concat=n={repeat_count}:v=0:a=1{rep_label}")
+            cur_label = rep_label
+        prepared_labels.append(cur_label)
+
+    if prepared_labels:
+        if len(prepared_labels) >= 2 and merge_ops:
             xfade = max(0.0, float(merge_ops[-1].crossfade_sec))
-            filters.append(f"[0:a][1:a]acrossfade=d={xfade:.2f}[a_out]")
+            filters.append(
+                f"{prepared_labels[0]}{prepared_labels[1]}acrossfade=d={xfade:.2f}[a_out]"
+            )
+            last_label = "[a_out]"
+        elif len(prepared_labels) >= 2:
+            concat_in = "".join(prepared_labels)
+            filters.append(f"{concat_in}concat=n={len(prepared_labels)}:v=0:a=1[a_out]")
             last_label = "[a_out]"
         else:
-            last_label = "[0:a]"
-            if cut_ops:
-                c_op = cut_ops[0]
-                filters.append(
-                    f"{last_label}atrim=start={c_op.start_sec:.3f}:end={c_op.end_sec:.3f},asetpts=PTS-STARTPTS[a_cut]"
-                )
-                last_label = "[a_cut]"
+            last_label = prepared_labels[0]
         if normalize_loudnorm:
             filters.append(f"{last_label}loudnorm=I=-14.0:TP=-1.0:LRA=11[a_final]")
             last_label = "[a_final]"

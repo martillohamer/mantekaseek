@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -172,9 +173,36 @@ def build_template_payload(
         joined_camelot = " | ".join(camelot_transitions)
         md_lines.extend(["", f"**Auditoría Camelot:** `{joined_camelot}`"])
 
+    tempo_flags: list[str] = []
+    for prev_t, curr_t in zip(tracks, tracks[1:], strict=False):
+        if prev_t.bpm > 0 and curr_t.bpm > 0:
+            ratio = curr_t.bpm / prev_t.bpm
+            if ratio >= 1.75:
+                tempo_flags.append(
+                    f"{prev_t.track_id}->{curr_t.track_id}: double-time ({ratio:.2f}x)"
+                )
+            elif ratio <= 0.58:
+                tempo_flags.append(
+                    f"{prev_t.track_id}->{curr_t.track_id}: half-time ({ratio:.2f}x)"
+                )
+
+    binaries_diag = {
+        "ffmpeg": shutil.which("ffmpeg") is not None,
+        "ffprobe": shutil.which("ffprobe") is not None,
+    }
+
+    if tempo_flags:
+        md_lines.extend(["", f"**Tempo 2:1 / 1:2:** `{' | '.join(tempo_flags)}`"])
+
     if pacing is not None:
         verdict = getattr(pacing, "verdict", getattr(pacing, "summary", "OK"))
         md_lines.extend(["", f"**Auditoría de Pacing:** `{verdict}`"])
+
+    bin_summary = (
+        f"ffmpeg={'ok' if binaries_diag['ffmpeg'] else 'missing'}, "
+        f"ffprobe={'ok' if binaries_diag['ffprobe'] else 'missing'}"
+    )
+    md_lines.extend(["", f"**Diagnóstico Binarios:** `{bin_summary}`"])
 
     markdown = "\n".join(md_lines) + "\n"
     return {
@@ -186,6 +214,8 @@ def build_template_payload(
         "default_bars": spec.default_bars,
         "bars": effective_bars,
         "camelot_audit": camelot_transitions,
+        "tempo_transitions": tempo_flags,
+        "binaries_diagnostic": binaries_diag,
         "title": title,
         "bpm": round(float(bpm), 2),
         "tracks": track_rows,

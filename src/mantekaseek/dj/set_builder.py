@@ -20,6 +20,8 @@ class SetTransitionReport:
     energy_delta: float = 0.0
     compatibility_score: int = 100
     reason: str = ""
+    tempo_mode: str | None = None
+    effective_bpm_delta: float | None = None
 
 
 def _parse_camelot(code: str) -> tuple[int, str] | None:
@@ -167,6 +169,8 @@ def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionR
                 energy_delta=energy_delta,
                 compatibility_score=score,
                 reason=reason,
+                tempo_mode=tempo_mode,
+                effective_bpm_delta=eff_delta if tempo_mode is not None else None,
             )
         )
     return reports
@@ -174,10 +178,11 @@ def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionR
 
 def format_set_transition(report: SetTransitionReport) -> str:
     sign = "+" if report.bpm_delta > 0 else ""
+    mode_part = f" | modo={report.tempo_mode}" if report.tempo_mode else ""
     return (
         f"transicion {report.from_track_id}->{report.to_track_id}: "
         f"{report.from_camelot} -> {report.to_camelot} ({report.harmonic_relation}) | "
-        f"delta_bpm={sign}{report.bpm_delta:.1f} | frase={report.phrase_bars}c | "
+        f"delta_bpm={sign}{report.bpm_delta:.1f}{mode_part} | frase={report.phrase_bars}c | "
         f"energia={report.energy_delta:+.2f} | score={report.compatibility_score}/100 | "
         f"sugerencia: {report.mix_suggestion}"
     )
