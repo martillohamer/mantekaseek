@@ -22,13 +22,24 @@ def _similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, a.strip().lower(), b.strip().lower()).ratio()
 
 
-def score_candidate(
+UNWANTED_VARIANT_TOKENS = (
+    "live",
+    "bootleg",
+    "sped up",
+    "slowed",
+    "nightcore",
+    "acapella",
+    "instrumental",
+)
+
+
+def _score_breakdown(
     candidate: DownloadCandidate,
     expected_artist: str,
     expected_title: str,
     expected_duration_ms: int,
     target_bitrate_kbps: int,
-) -> float:
+) -> dict[str, float]:
     artist_sim = _similarity(candidate.artist, expected_artist)
     title_sim = _similarity(candidate.title, expected_title)
     text_score = (artist_sim * 0.4 + title_sim * 0.6) * 100.0
@@ -38,17 +49,66 @@ def score_candidate(
 
     eff_bitrate = effective_output_bitrate(candidate.bitrate_kbps, target_bitrate_kbps)
     quality_score = (eff_bitrate / max(target_bitrate_kbps, 1)) * 20.0
+    if candidate.bitrate_kbps >= 1000 and target_bitrate_kbps >= 320:
+        quality_score += 5.0
 
     speed_score = min(candidate.peer_speed_kbps / 200.0, 15.0)
 
     penalty = 0.0
     lower_title = candidate.title.lower()
-    if ("live" in lower_title and "live" not in expected_title.lower()) or (
-        "bootleg" in lower_title and "bootleg" not in expected_title.lower()
+    lower_expected = expected_title.lower()
+    if any(
+        token in lower_title and token not in lower_expected for token in UNWANTED_VARIANT_TOKENS
     ):
         penalty += 20.0
 
-    return text_score + duration_score + quality_score + speed_score - penalty
+    total = round(text_score + duration_score + quality_score + speed_score - penalty, 3)
+    return {
+        "total": total,
+        "text_score": round(text_score, 3),
+        "duration_score": round(duration_score, 3),
+        "quality_score": round(quality_score, 3),
+        "speed_score": round(speed_score, 3),
+        "penalty": round(penalty, 3),
+    }
+
+
+def score_candidate(
+    candidate: DownloadCandidate,
+    expected_artist: str,
+    expected_title: str,
+    expected_duration_ms: int,
+    target_bitrate_kbps: int,
+) -> float:
+    return _score_breakdown(
+        candidate=candidate,
+        expected_artist=expected_artist,
+        expected_title=expected_title,
+        expected_duration_ms=expected_duration_ms,
+        target_bitrate_kbps=target_bitrate_kbps,
+    )["total"]
+
+
+def explain_candidate_score(
+    candidate: DownloadCandidate,
+    expected_artist: str,
+    expected_title: str,
+    expected_duration_ms: int,
+    target_bitrate_kbps: int = 320,
+) -> str:
+    parts = _score_breakdown(
+        candidate=candidate,
+        expected_artist=expected_artist,
+        expected_title=expected_title,
+        expected_duration_ms=expected_duration_ms,
+        target_bitrate_kbps=target_bitrate_kbps,
+    )
+    return (
+        f"[{candidate.source}] {candidate.artist} - {candidate.title}: "
+        f"total={parts['total']:.1f} (texto={parts['text_score']:.1f}, "
+        f"dur={parts['duration_score']:.1f}, cal={parts['quality_score']:.1f}, "
+        f"vel={parts['speed_score']:.1f}, pen=-{parts['penalty']:.1f})"
+    )
 
 
 def rank_candidates(

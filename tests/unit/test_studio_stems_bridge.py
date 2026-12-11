@@ -112,3 +112,15 @@ def test_build_and_format_session_markdown() -> None:
     assert "# Club Night" in md
     assert "## Arco narrativo" in md
     assert "test_bp" in md
+
+
+def test_plan_mashup_blueprint_supports_halftime_doubletime_vocal() -> None:
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.stems_bridge import plan_mashup_blueprint
+
+    inst = TrackCandidateDJ("inst128", "Warehouse 128", 128.0, "8A")
+    voc = TrackCandidateDJ("voc64", "Halftime Hook 64", 64.0, "8A")
+    bp = plan_mashup_blueprint(inst, voc, intro_bars=16)
+    assert bp.harmonic_ok is True
+    assert bp.pitch_shift_pct == 0.0
+    assert "[2x]" in bp.summary

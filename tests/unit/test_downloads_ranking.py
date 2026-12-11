@@ -50,3 +50,42 @@ def test_rank_candidates_prefers_matching_title_duration_quality_and_speed() -> 
         "One More Time (Live Bootleg)",
     ]
     assert ranked[0].bitrate_kbps == 320
+
+
+def test_rank_candidates_penalizes_sped_up_and_prefers_lossless_with_explanation() -> None:
+    from mantekaseek.downloads.ranking import explain_candidate_score
+
+    flac_orig = DownloadCandidate(
+        source="slskd",
+        artist="Burial",
+        title="Archangel",
+        duration_ms=238000,
+        bitrate_kbps=1411,
+        peer_speed_kbps=1800,
+    )
+    mp3_orig = DownloadCandidate(
+        source="ytdlp",
+        artist="Burial",
+        title="Archangel",
+        duration_ms=238000,
+        bitrate_kbps=320,
+        peer_speed_kbps=1800,
+    )
+    sped_up = DownloadCandidate(
+        source="ytdlp",
+        artist="Burial",
+        title="Archangel (Sped Up)",
+        duration_ms=205000,
+        bitrate_kbps=320,
+        peer_speed_kbps=2500,
+    )
+    ranked = rank_candidates(
+        [sped_up, mp3_orig, flac_orig],
+        expected_artist="Burial",
+        expected_title="Archangel",
+        expected_duration_ms=238000,
+    )
+    assert [c.bitrate_kbps for c in ranked[:2]] == [1411, 320]
+    assert ranked[-1].title == "Archangel (Sped Up)"
+    explanation = explain_candidate_score(sped_up, "Burial", "Archangel", 238000)
+    assert "pen=-20.0" in explanation

@@ -84,12 +84,20 @@ def plan_mashup_blueprint(
     b1 = max(60.0, float(getattr(instrumental_track, "bpm", 126.0)))
     b2 = max(60.0, float(getattr(vocal_track, "bpm", 126.0)))
     compat = harmonic_compatible(k1, k2)
-    pitch_pct = round(((b1 - b2) / b2) * 100.0, 2)
+    tempo_candidates = [
+        (b2, ""),
+        (b2 * 2.0, " [2x]"),
+        (b2 * 0.5, " [0.5x]"),
+    ]
+    effective_b2, tempo_tag = min(tempo_candidates, key=lambda item: abs(b1 - item[0]))
+    if abs(b1 - effective_b2) + 15.0 >= abs(b1 - b2):
+        effective_b2, tempo_tag = b2, ""
+    pitch_pct = round(((b1 - effective_b2) / effective_b2) * 100.0, 2)
     bars = max(4, int(intro_bars))
     recipe = (f"{inst_id}:drums", f"{inst_id}:bass", f"{inst_id}:melody", f"{voc_id}:vocals")
     note = (
         f"mashup {inst_id}+{voc_id}: armonia={k1}/{k2} ({'OK' if compat else 'SHIFT'}) | "
-        f"pitch_vocal={pitch_pct:+.2f}% | entrada={bars}c"
+        f"pitch_vocal={pitch_pct:+.2f}%{tempo_tag} | entrada={bars}c"
     )
     return MashupBlueprint(
         instrumental_id=inst_id,
