@@ -563,6 +563,9 @@ def render_live_studio_client_html(
       padding-bottom: 12px;
     }}
     .vibe {{ color: var(--muted); font-size: 13px; margin-top: 4px; }}
+    .harmony-limpia {{ color: #34d399; font-weight: 600; }}
+    .harmony-atencion {{ color: #fbbf24; font-weight: 600; }}
+    .harmony-inicio {{ color: var(--muted); }}
     .bpm-badge {{
       font-weight: 800;
       font-size: 15px;
@@ -740,12 +743,19 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           const tr = document.createElement("tr");
           const bpmText = Number(row.bpm).toFixed(1);
           const harmonyText = row.harmony_label || row.camelot || "";
+          const rawStatus = String(row.harmony_status || "inicio");
+          const harmonyClass =
+            rawStatus === "limpia"
+              ? "harmony-limpia"
+              : rawStatus === "atencion"
+                ? "harmony-atencion"
+                : "harmony-inicio";
           tr.innerHTML =
             `<td>#${{row.position}}</td>`
             + `<td><strong>${{row.title}}</strong> <code>${{row.id}}</code></td>`
             + `<td>${{bpmText}}</td>`
             + `<td><code>${{row.camelot}}</code></td>`
-            + `<td><span>${{harmonyText}}</span></td>`;
+            + `<td><span class="${{harmonyClass}}">${{harmonyText}}</span></td>`;
           tbodyEl.appendChild(tr);
         }}
 
