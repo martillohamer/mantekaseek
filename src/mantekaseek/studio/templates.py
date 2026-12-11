@@ -568,16 +568,41 @@ def serve_preset_viewer(
                             break
                         self.wfile.write(buf)
                         remaining -= len(buf)
-            elif parsed.path == "/studio":
-                studio_doc = render_live_studio_client_html(
-                    default_template=str(payload["template_id"]),
-                    default_title=str(payload["title"]),
-                    default_bpm=float(str(payload["bpm"])),
-                ).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(studio_doc)
+            elif parsed.path == "/studio" or parsed.path.startswith("/studio/"):
+                asset_path = _resolve_hammer_asset(parsed.path)
+                if asset_path is not None:
+                    raw_bytes = asset_path.read_bytes()
+                    mime = _HAMMER_MIME.get(asset_path.suffix.lower(), "application/octet-stream")
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(raw_bytes)))
+                    self.end_headers()
+                    self.wfile.write(raw_bytes)
+                else:
+                    studio_doc = render_live_studio_client_html(
+                        default_template=str(payload["template_id"]),
+                        default_title=str(payload["title"]),
+                        default_bpm=float(str(payload["bpm"])),
+                    ).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(studio_doc)
+            elif parsed.path in ("/styles.css", "/img/pcdj.png") or parsed.path.startswith("/js/"):
+                asset_path = _resolve_hammer_asset(parsed.path)
+                if asset_path is not None:
+                    raw_bytes = asset_path.read_bytes()
+                    mime = _HAMMER_MIME.get(asset_path.suffix.lower(), "application/octet-stream")
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(raw_bytes)))
+                    self.end_headers()
+                    self.wfile.write(raw_bytes)
+                else:
+                    self.send_response(404)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"Recurso de cabina no encontrado"}')
             elif parsed.path == "/api/preset":
                 body = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
@@ -608,6 +633,38 @@ def serve_preset_viewer(
         server.serve_forever(poll_interval=0.05)
     finally:
         server.server_close()
+
+
+HAMMER_ASSETS_DIR = Path(__file__).resolve().parent / "hammer_assets"
+
+_HAMMER_MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+}
+
+
+def _resolve_hammer_asset(rel_path: str) -> Path | None:
+    cleaned = (rel_path or "").lstrip("/")
+    if not cleaned or cleaned == "studio":
+        cleaned = "index.html"
+    elif cleaned.startswith("studio/"):
+        cleaned = cleaned[len("studio/") :] or "index.html"
+    base = HAMMER_ASSETS_DIR.resolve()
+    target = (base / cleaned).resolve()
+    try:
+        target.relative_to(base)
+    except ValueError:
+        return None
+    if not target.is_file():
+        return None
+    return target
 
 
 def render_live_studio_client_html(

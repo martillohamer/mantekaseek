@@ -1,0 +1,1978 @@
+/* dj. hammer — chasis metálico gris / plata / negro */
+
+:root {
+  --black: #0b0d0f;
+  --chassis: #171b1e;
+  --panel: #252b30;
+  --panel-hi: #343c43;
+  --grafito: #20262b;
+  --gris-met: #5d6770;
+  --plata: #b9c2c8;
+  --aluminio: #d9dfe3;
+  --lcd: #93a8ac;
+  --lcd-ink: #142321;
+  --led-verde: #2bd13a;
+  --led-rojo: #ff2a2a;
+  --led-off: #1b2125;
+  --vu-off: #1a2024;
+  --expel-violet: #7b5aa6;
+  --fader-knob: linear-gradient(180deg, #e6ebee 0%, #9aa5ad 55%, #6d7880 100%);
+  --button-bg: #121619;
+  --button-border: #4d585f;
+  --radius: 8px;
+
+  /* Paleta de piel. Los colores de LED/vúmetro (--led-*, --vu-off) NO se
+     redefinen en las skins: el significado del vúmetro es siempre el mismo. */
+  --glow: #2d353b;
+  --surface-1: #2b3238;
+  --surface-2: #171c20;
+  --surface-3: #0f1214;
+  --accent: #8ec9a2;
+  --accent-2: #4f9a68;
+  --accent-3: #5d6770;
+  --accent-ink: #10201a;
+  --jog-track: #0b1013;
+
+  /* Acabado de consola profesional: guías de rack nítidas y bisel de
+     hardware real (Serato DJ / Numark / Atomix). Sólo afecta a superficie:
+     --led-*, --vu-off y el grafo Web Audio quedan intactos en todas las skins,
+     incluida Barça. */
+  --rail-hi: rgba(255, 255, 255, .16);
+  --rail-lo: rgba(0, 0, 0, .58);
+  --rail-edge: #050708;
+  /* Bisel de chasis en cuatro lados: se compone con la sombra propia de cada
+     panel mediante `box-shadow: var(--bevel), …`. */
+  --bevel:
+    inset 0 1px 0 var(--rail-hi),
+    inset 1px 0 0 rgba(255, 255, 255, .035),
+    inset -1px 0 0 rgba(0, 0, 0, .32),
+    inset 0 -2px 0 var(--rail-lo);
+}
+
+/* ---------- Skins de controladora ----------
+   Sólo sustituyen custom properties: ningún módulo de audio lee estas variables.
+   La skin "silver" reproduce exactamente la paleta original. */
+[data-skin="blue"] {
+  --glow: #123a63; --surface-1: #1e334a; --surface-2: #13243a; --surface-3: #0a1524;
+  --panel: #1a2b40; --panel-hi: #27405c; --grafito: #152437;
+  --plata: #bcd8f2; --aluminio: #e3f0fb; --gris-met: #7d9ab8;
+  --lcd: #a9c4d8; --lcd-ink: #0e2233;
+  --fader-knob: linear-gradient(180deg, #eaf6ff 0%, #8fb9dd 55%, #4b779c 100%);
+  --accent: #5fb6ff; --accent-2: #2d6fa8; --accent-3: #bcd8f2; --accent-ink: #06182a;
+  --jog-track: #0a1420;
+}
+[data-skin="red"] {
+  --glow: #5c1f1f; --surface-1: #40232a; --surface-2: #2a171c; --surface-3: #180d10;
+  --panel: #321a20; --panel-hi: #4a2830; --grafito: #2b171c;
+  --plata: #f0c9c9; --aluminio: #fbe6e6; --gris-met: #b0858a;
+  --lcd: #d8b4b4; --lcd-ink: #331417;
+  --fader-knob: linear-gradient(180deg, #ffeaea 0%, #d69292 55%, #8f4a4a 100%);
+  --accent: #ff8a7a; --accent-2: #a83a3a; --accent-3: #f0c9c9; --accent-ink: #2a0808;
+  --jog-track: #1a0d10;
+}
+[data-skin="dark"] {
+  --glow: #15181b; --surface-1: #1b2024; --surface-2: #0f1316; --surface-3: #07090b;
+  --panel: #111519; --panel-hi: #1e2429; --grafito: #0d1114;
+  --plata: #8e9aa3; --aluminio: #c2ccd3; --gris-met: #5a666e;
+  --lcd: #7d9096; --lcd-ink: #0a1416;
+  --fader-knob: linear-gradient(180deg, #7d8990 0%, #3d484f 55%, #1d252a 100%);
+  --accent: #9ad3ac; --accent-2: #3f7d55; --accent-3: #8e9aa3; --accent-ink: #06120a;
+  --jog-track: #05080a;
+}
+/* Barça azulgrana: cabina partida en dos mitades, GRANA a la izquierda
+   (PLAYER A) y AZUL a la derecha (PLAYER B), con costura suave y tonos
+   uniformes. Sigue siendo sólo CSS: el grafo de audio no lee data-skin y
+   --led-* / --vu-off NO se redefinen (LEDs y vúmetros intactos). */
+[data-skin="barca"] {
+  --bc-red: #9c0b3f;
+  --bc-red-dark: #3a0019;
+  --bc-blue: #0b4f9e;
+  --bc-blue-dark: #08285a;
+  --bc-blend: #74509c;        /* mezcla grana+azul para controles compartidos */
+  /* Un único degradado para TODOS los paneles compartidos: nada de franjas
+     alternas ni cortes duros; grana a la izquierda, azul a la derecha. */
+  --bc-panel: linear-gradient(90deg, #3a0019 0%, #2a1442 50%, #08285a 100%);
+  --bc-neon-red: #ff4d86;
+  --bc-neon-blue: #37c6f5;
+  --bc-neon-lime: #9fe85a;
+  --bc-neon-yellow: #ffd75e;
+
+  --glow: #1a0b26;
+  --surface-1: #2a1233; --surface-2: #140a24; --surface-3: #080513;
+  --panel: #1e1030; --panel-hi: #351a4b; --grafito: #150c26;
+  --plata: #eef0f8; --aluminio: #f7f8fd; --gris-met: #a49bb5;
+  --lcd: #d6d2e8; --lcd-ink: #12102a;
+  --fader-knob: linear-gradient(180deg, #fff0f5 0%, #cbb6e0 50%, #6b4b93 100%);
+  --accent: var(--bc-blend); --accent-2: #5c3b82; --accent-3: var(--bc-neon-red);
+  --accent-ink: #160a22;
+  --jog-track: #0b0718;
+}
+
+/* Reparto 50/50 en el fondo y en cada panel largo de la cabina. */
+[data-skin="barca"] body {
+  background:
+    linear-gradient(90deg, rgba(156, 11, 63, .26) 0%, rgba(116, 80, 156, .14) 50%, rgba(11, 79, 158, .26) 100%),
+    radial-gradient(1100px 520px at 50% -12%, var(--glow) 0%, transparent 62%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .014) 0 1px, transparent 1px 3px),
+    var(--black);
+}
+[data-skin="barca"] .app {
+  border-color: #0c0718;
+  background:
+    linear-gradient(90deg, rgba(156, 11, 63, .34) 0%, rgba(116, 80, 156, .26) 50%, rgba(11, 79, 158, .34) 100%),
+    linear-gradient(180deg, var(--surface-1), var(--surface-2) 55%, var(--surface-3));
+  box-shadow: var(--bevel), 0 20px 55px rgba(0, 0, 0, .74);
+}
+[data-skin="barca"] .top-bar,
+[data-skin="barca"] .fx-rack,
+[data-skin="barca"] .mixer,
+[data-skin="barca"] .crossfade-row,
+[data-skin="barca"] .lib-header,
+[data-skin="barca"] .lib-controls,
+[data-skin="barca"] .status-bar {
+  border-color: #0d0718;
+  background: var(--bc-panel);
+}
+/* Un único tono sólido en las celdas: aplicar el degradado a cada TH lo
+   repetiría seis veces (franjas), y dejarlo transparente dejaría ver las filas
+   detrás porque los TH son sticky. */
+[data-skin="barca"] .lib-table thead th { background: #2a1442; }
+
+/* Cada deck es una mitad completa: GRANA a la izquierda (A), AZUL a la
+   derecha (B). --accent se redefine por deck para jog, diales y lecturas,
+   sin tocar ganancias, crossfader ni vúmetros. */
+[data-skin="barca"] #player-a {
+  --accent: var(--bc-neon-red); --accent-2: #a0124a; --accent-3: var(--bc-neon-blue);
+  --accent-ink: #2a0010; --jog-track: #1c0210;
+  --fader-knob: linear-gradient(180deg, #fff0f5 0%, #ffb3cc 50%, #9c0b3f 100%);
+  background: linear-gradient(165deg, #5d062b 0%, #3d041c 48%, #280211 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 77, 134, .2), var(--bevel), 0 6px 16px rgba(0, 0, 0, .5);
+}
+[data-skin="barca"] #player-b {
+  --accent: var(--bc-neon-blue); --accent-2: #0e6db4; --accent-3: var(--bc-neon-red);
+  --accent-ink: #04182b; --jog-track: #04122c;
+  --fader-knob: linear-gradient(180deg, #f2fbff 0%, #a7dcf5 50%, #16639f 100%);
+  background: linear-gradient(165deg, #073a75 0%, #052750 48%, #041731 100%);
+  box-shadow: inset 0 0 0 1px rgba(55, 198, 245, .2), var(--bevel), 0 6px 16px rgba(0, 0, 0, .5);
+}
+[data-skin="barca"] .player .deck-detail,
+[data-skin="barca"] .player .deck-eq,
+[data-skin="barca"] .player .jog-block {
+  border-color: rgba(255, 77, 134, .22);
+  background: linear-gradient(180deg, #2a0518, #1a0310);
+}
+[data-skin="barca"] #player-b .deck-detail,
+[data-skin="barca"] #player-b .deck-eq,
+[data-skin="barca"] #player-b .jog-block {
+  border-color: rgba(55, 198, 245, .24);
+  background: linear-gradient(180deg, #061a38, #041026);
+}
+[data-skin="barca"] .player .pitch-value,
+[data-skin="barca"] .player .eq-val,
+[data-skin="barca"] .player .jog-readout {
+  border-color: rgba(255, 77, 134, .34);
+  box-shadow: inset 0 0 8px rgba(255, 77, 134, .1);
+}
+[data-skin="barca"] #player-b .pitch-value,
+[data-skin="barca"] #player-b .eq-val,
+[data-skin="barca"] #player-b .jog-readout {
+  border-color: rgba(55, 198, 245, .36);
+  box-shadow: inset 0 0 8px rgba(55, 198, 245, .1);
+}
+[data-skin="barca"] .player-vu { border-color: rgba(255, 77, 134, .34); }
+[data-skin="barca"] #player-b .player-vu { border-color: rgba(55, 198, 245, .36); }
+
+/* LCD teñida por mitad, con tinta oscura para no perder lectura. */
+[data-skin="barca"] #player-a .lcd {
+  background: linear-gradient(180deg, #fbe3ec 0%, #efc4d6 100%);
+  color: #3a0018;
+}
+[data-skin="barca"] #player-b .lcd {
+  background: linear-gradient(180deg, #e2f2ff 0%, #c4dcf2 100%);
+  color: #082b4a;
+}
+[data-skin="barca"] .lcd-msg { color: #6b0b33; }
+[data-skin="barca"] #player-b .lcd-msg { color: #0d3c66; }
+
+/* Transporte: neón refinado en hover/active, sin halos chillones.
+   Todas las reglas se califican con el ID del deck para que A y B tengan
+   EXACTAMENTE la misma especificidad: el base de #player-b (1-2-1) ganaba
+   antes a .btn-play/.btn-cue (0-3-0) y el play de B no se ponía verde. */
+[data-skin="barca"] #player-a .transport button {
+  color: #fff0f6;
+  border-color: rgba(255, 77, 134, .3);
+  background: linear-gradient(180deg, #5e0a2e, #350318);
+}
+[data-skin="barca"] #player-a .transport button:hover {
+  color: #fff;
+  border-color: var(--bc-neon-red);
+  background: linear-gradient(180deg, #8a1244, #520727);
+  box-shadow: 0 0 10px rgba(255, 77, 134, .4), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+[data-skin="barca"] #player-b .transport button {
+  color: #eaf7ff;
+  border-color: rgba(55, 198, 245, .32);
+  background: linear-gradient(180deg, #0c3563, #061c3b);
+}
+[data-skin="barca"] #player-b .transport button:hover {
+  color: #fff;
+  border-color: var(--bc-neon-blue);
+  background: linear-gradient(180deg, #13538a, #0a2b52);
+  box-shadow: 0 0 10px rgba(55, 198, 245, .4), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+[data-skin="barca"] #player-a .transport button:active,
+[data-skin="barca"] #player-b .transport button:active {
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .75);
+}
+/* Botones semánticos: mismo color de estado en ambos decks. */
+[data-skin="barca"] #player-a .transport .btn-play,
+[data-skin="barca"] #player-b .transport .btn-play { color: var(--bc-neon-lime); }
+[data-skin="barca"] #player-a .transport .btn-play.active,
+[data-skin="barca"] #player-b .transport .btn-play.active {
+  color: #12210a;
+  background: linear-gradient(180deg, var(--bc-neon-lime), #69b43c);
+  box-shadow: 0 0 12px rgba(159, 232, 90, .45);
+}
+[data-skin="barca"] #player-a .transport .btn-cue,
+[data-skin="barca"] #player-b .transport .btn-cue { color: var(--bc-neon-yellow); }
+[data-skin="barca"] #player-a .transport .btn-cue.active,
+[data-skin="barca"] #player-b .transport .btn-cue.active {
+  color: #2a2104;
+  background: linear-gradient(180deg, var(--bc-neon-yellow), #c9a436);
+  box-shadow: 0 0 12px rgba(255, 215, 94, .45);
+}
+[data-skin="barca"] #player-a .transport .btn-eject,
+[data-skin="barca"] #player-b .transport .btn-eject {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .25);
+  background: linear-gradient(180deg, #a35a9a, #5c2d78);
+}
+
+/* Banco FX: grana a la izquierda, azul a la derecha, con active states neón. */
+[data-skin="barca"] .fx-channel {
+  border-color: rgba(255, 77, 134, .24);
+  background: linear-gradient(180deg, #4d0626, #2b0215);
+}
+[data-skin="barca"] .fx-b {
+  border-color: rgba(55, 198, 245, .26);
+  background: linear-gradient(180deg, #082e5e, #041731);
+}
+[data-skin="barca"] .fx-a .fx-badge { color: var(--bc-neon-red); border-color: var(--bc-neon-red); box-shadow: 0 0 9px rgba(255, 77, 134, .35); }
+[data-skin="barca"] .fx-b .fx-badge { color: var(--bc-neon-blue); border-color: var(--bc-neon-blue); box-shadow: 0 0 9px rgba(55, 198, 245, .35); }
+[data-skin="barca"] .dial { border-color: var(--bc-neon-red); box-shadow: inset 0 0 6px rgba(0, 0, 0, .9), 0 0 9px rgba(255, 77, 134, .3); }
+[data-skin="barca"] .dial-pointer { background: var(--bc-neon-red); box-shadow: 0 0 5px var(--bc-neon-red); }
+[data-skin="barca"] .fx-b .dial { border-color: var(--bc-neon-blue); box-shadow: inset 0 0 6px rgba(0, 0, 0, .9), 0 0 9px rgba(55, 198, 245, .3); }
+[data-skin="barca"] .fx-b .dial-pointer { background: var(--bc-neon-blue); box-shadow: 0 0 5px var(--bc-neon-blue); }
+[data-skin="barca"] .fx-seg button:hover,
+[data-skin="barca"] .fx-toggle:hover,
+[data-skin="barca"] .fx-motion button:hover:not(:disabled) {
+  border-color: var(--bc-neon-red);
+  box-shadow: 0 0 9px rgba(255, 77, 134, .35);
+}
+[data-skin="barca"] .fx-b .fx-seg button:hover,
+[data-skin="barca"] .fx-b .fx-toggle:hover,
+[data-skin="barca"] .fx-b .fx-motion button:hover:not(:disabled) {
+  border-color: var(--bc-neon-blue);
+  box-shadow: 0 0 9px rgba(55, 198, 245, .35);
+}
+[data-skin="barca"] .fx-a .fx-seg button.active,
+[data-skin="barca"] .fx-toggle[aria-pressed="true"] {
+  color: #2a0010;
+  background: linear-gradient(180deg, var(--bc-neon-red), #b3164f);
+  box-shadow: 0 0 11px rgba(255, 77, 134, .45);
+}
+[data-skin="barca"] .fx-b .fx-seg button.active,
+[data-skin="barca"] .fx-b .fx-toggle[aria-pressed="true"] {
+  color: #04182b;
+  background: linear-gradient(180deg, var(--bc-neon-blue), #1174b6);
+  box-shadow: 0 0 11px rgba(55, 198, 245, .45);
+}
+
+/* Biblioteca y controles compartidos: un único acento mezcla (grana→azul)
+   para que no haya cortes chillones; A/B conservan su color de mitad. */
+[data-skin="barca"] .lib-table thead th { color: #f2eef8; }
+[data-skin="barca"] .lib-table tbody tr:hover { background: rgba(116, 80, 156, .32); }
+[data-skin="barca"] .lib-table tbody tr.sel { background: rgba(116, 80, 156, .58); }
+[data-skin="barca"] .chip:hover,
+[data-skin="barca"] .top-btn:hover,
+[data-skin="barca"] .lib-controls button:hover {
+  border-color: rgba(255, 255, 255, .45);
+  box-shadow: 0 0 9px rgba(116, 80, 156, .35);
+}
+[data-skin="barca"] .chip.active,
+[data-skin="barca"] .top-btn.active,
+[data-skin="barca"] .lib-controls button.active {
+  color: #fff;
+  background: linear-gradient(90deg, var(--bc-red), var(--bc-blue));
+  box-shadow: 0 0 11px rgba(116, 80, 156, .4);
+}
+[data-skin="barca"] .quick-btn { border-color: rgba(255, 77, 134, .4); }
+[data-skin="barca"] .quick-a { color: var(--bc-neon-red); }
+[data-skin="barca"] .quick-b { color: var(--bc-neon-blue); }
+[data-skin="barca"] .quick-a:hover { box-shadow: 0 0 9px rgba(255, 77, 134, .4); }
+[data-skin="barca"] .quick-b:hover { box-shadow: 0 0 9px rgba(55, 198, 245, .4); }
+[data-skin="barca"] .lib-controls .btn-loadplay {
+  color: #fff0f6; border-color: var(--bc-neon-red);
+  background: linear-gradient(180deg, #8a1244, #520727);
+  box-shadow: 0 0 9px rgba(255, 77, 134, .3);
+}
+[data-skin="barca"] .lib-controls #btn-playload-b {
+  color: #eaf7ff; border-color: var(--bc-neon-blue);
+  background: linear-gradient(180deg, #13538a, #0a2b52);
+  box-shadow: 0 0 9px rgba(55, 198, 245, .3);
+}
+[data-skin="barca"] .lib-controls #btn-playload-b:hover { border-color: var(--bc-neon-blue); box-shadow: 0 0 12px rgba(55, 198, 245, .45); }
+[data-skin="barca"] .lib-controls #btn-add {
+  color: #eaffea;
+  border-color: #0a5c1c;
+  background: linear-gradient(180deg, #2aa555, #116c34);
+  box-shadow: 0 0 9px rgba(43, 209, 58, .25);
+}
+
+/* Transiciones limpias al cambiar de piel (respetando movimiento reducido). */
+[data-skin="barca"] .app,
+[data-skin="barca"] .top-bar,
+[data-skin="barca"] .player,
+[data-skin="barca"] .fx-channel,
+[data-skin="barca"] .mixer,
+[data-skin="barca"] .library,
+[data-skin="barca"] .status-bar,
+[data-skin="barca"] .chip,
+[data-skin="barca"] button {
+  transition: background .28s ease, box-shadow .28s ease, border-color .28s ease, color .18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-skin="barca"] .app, [data-skin="barca"] .top-bar, [data-skin="barca"] .player,
+  [data-skin="barca"] .fx-channel, [data-skin="barca"] .mixer, [data-skin="barca"] .library,
+  [data-skin="barca"] .status-bar, [data-skin="barca"] .chip, [data-skin="barca"] button {
+    transition: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--black); }
+
+body {
+  margin: 0;
+  padding: 18px 14px 28px;
+  color: var(--aluminio);
+  font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(1100px 520px at 50% -12%, var(--glow) 0%, transparent 62%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .014) 0 1px, transparent 1px 3px),
+    var(--black);
+}
+
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--plata); outline-offset: 2px; }
+
+/* ---------- Chasis ---------- */
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px;
+  border: 1px solid var(--rail-edge);
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-2) 55%, var(--surface-3) 100%);
+  box-shadow: var(--bevel), 0 20px 55px rgba(0, 0, 0, .74);
+}
+
+/* ---------- Acabado de consola profesional ----------
+   Superficie limpia y sólida: bordes nítidos, guía de rack entre decks y un
+   bisel interior de hardware en cada panel. Todo se aplica sobre el propio
+   elemento (sin pseudoelementos decorativos en los paneles), así no se tapa
+   ningún control ni se capturan eventos de arrastre; la skin activa, Barça
+   incluida, sigue mandando en color. */
+.app, .top-bar, .player, .fx-rack, .mixer, .library, .status-bar,
+.crossfade-row, .main-block {
+  position: relative;
+}
+
+/* Guía vertical de bastidor entre los dos decks: separador limpio y continuo.
+   Se apaga al apilar la cabina en pantallas estrechas. */
+.players-row { position: relative; }
+@media (min-width: 821px) {
+  .players-row::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 50%;
+    width: 1px;
+    background: linear-gradient(180deg,
+      transparent 0%, var(--rail-hi) 12%, var(--rail-lo) 50%,
+      var(--rail-hi) 88%, transparent 100%);
+    pointer-events: none;
+  }
+}
+
+/* ---------- ZONA A: cabecera ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--rail-edge);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: var(--bevel), 0 3px 8px rgba(0, 0, 0, .5);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid #000;
+  border-radius: 5px;
+  background: #0e1214;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, .9);
+}
+
+.clock-digits {
+  color: #d8e8de;
+  font: 700 23px/1 "Courier New", monospace;
+  letter-spacing: 2px;
+  text-shadow: 0 0 8px rgba(43, 209, 58, .35);
+}
+
+.clock-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--led-verde);
+  box-shadow: 0 0 7px rgba(43, 209, 58, .8);
+}
+
+.brand-title {
+  margin: 0;
+  color: var(--plata);
+  font-size: 27px;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -.5px;
+  text-shadow: 0 2px 0 #000;
+  white-space: nowrap;
+}
+
+.brand-sub {
+  color: var(--gris-met);
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.top-controls { display: flex; align-items: center; gap: 8px; }
+
+.top-btn {
+  min-width: 54px;
+  padding: 7px 12px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #454e55, #23292e);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 2px 3px rgba(0, 0, 0, .5);
+  font-size: 12px;
+  text-transform: lowercase;
+}
+.top-btn:hover { background: linear-gradient(180deg, #525c64, #2b3238); }
+.top-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .7); }
+
+/* Selector de piel y estado Web MIDI (cabecera) */
+.skin-picker { display: flex; align-items: center; gap: 6px; color: var(--gris-met); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.skin-picker select, .midi-input {
+  padding: 4px 6px;
+  color: var(--aluminio);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: var(--surface-3);
+  font-size: 11px;
+  letter-spacing: normal;
+}
+.midi-status {
+  padding: 5px 8px;
+  color: var(--aluminio);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: #0e1214;
+  font: 700 10px/1.2 "Courier New", monospace;
+  white-space: nowrap;
+  cursor: default;
+}
+.midi-status[data-midi-state="ready"] { color: var(--accent); border-color: var(--accent-2); }
+.midi-status[data-midi-state="connected"] {
+  color: var(--accent-ink);
+  border-color: var(--accent-2);
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+}
+
+/* Reloj de sesión y contador de temas pinchados */
+.session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border: 1px solid #0a0d0f;
+  border-radius: 5px;
+  background: #0e1214;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, .85);
+}
+.session-cell { display: flex; flex-direction: column; gap: 2px; }
+.session-label { color: var(--gris-met); font-size: 8px; font-weight: 700; letter-spacing: .12em; }
+.session-value {
+  color: #cfe4d6;
+  font: 700 15px/1 "Courier New", monospace;
+  text-shadow: 0 0 6px rgba(43, 209, 58, .3);
+}
+#session-count { color: #ffe08a; text-shadow: 0 0 6px rgba(255, 224, 138, .3); }
+.session-reset { min-width: 0; padding: 6px 9px; font-size: 11px; }
+
+.rack { display: grid; gap: 12px; }
+
+/* ---------- ZONA B: players ---------- */
+.players-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.player {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px 78px;
+  grid-template-rows: auto auto auto auto auto auto;
+  grid-template-areas:
+    "title title title"
+    "screen vu pitch"
+    "detail detail detail"
+    "eq eq eq"
+    "jog jog jog"
+    "controls controls controls";
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--rail-edge);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-2) 42%, var(--panel) 100%);
+  box-shadow: var(--bevel), 0 6px 16px rgba(0, 0, 0, .5);
+}
+
+.player-title {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #12171a;
+}
+
+.player-name {
+  color: var(--plata);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
+
+.player-state {
+  min-width: 74px;
+  padding: 2px 7px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #0d1113;
+  color: var(--led-rojo);
+  font: 700 10px/1.4 "Courier New", monospace;
+  text-align: center;
+  letter-spacing: .08em;
+}
+
+/* LCD contenida */
+.lcd {
+  grid-area: screen;
+  position: relative;
+  min-width: 0;
+  height: 132px;
+  padding: 9px 11px;
+  overflow: hidden;
+  color: var(--lcd-ink);
+  border: 2px solid #090d0f;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #a7b9bb 0%, var(--lcd) 100%);
+  box-shadow: inset 0 0 20px rgba(20, 44, 48, .34), 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+.lcd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lcd-heading { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+
+.lcd-info {
+  padding: 2px 6px;
+  color: #e6eded;
+  border: 1px solid #0a0e10;
+  border-radius: 3px;
+  background: #2b3438;
+  font-size: 9px;
+  font-weight: 700;
+}
+.lcd-info:active { background: #121819; }
+
+.lcd-timer { margin-top: 8px; }
+
+.lcd-values {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  padding-bottom: 7px;
+  font: 700 17px/1.2 "Courier New", monospace;
+  white-space: nowrap;
+}
+.lcd-values .seg7-re { font-size: 15px; }
+.lcd-slash { opacity: .55; }
+
+.lcd-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  width: 0;
+  height: 3px;
+  background: #166b56;
+  box-shadow: 0 0 4px rgba(22, 107, 86, .5);
+}
+
+.lcd-msg {
+  margin-top: 9px;
+  font: italic 11px/1.3 "Courier New", monospace;
+  color: #203a38;
+}
+
+/* La LCD vacía se puede pulsar para elegir un archivo y cargarlo en ese deck. */
+.lcd.lcd-loadable { cursor: pointer; }
+.lcd.lcd-loadable:hover { box-shadow: inset 0 0 20px rgba(20, 44, 48, .34), 0 0 0 1px rgba(43, 209, 58, .35); }
+.lcd-timer { cursor: ew-resize; }
+.lcd.lcd-loadable .lcd-timer { cursor: pointer; }
+.lcd-progress { pointer-events: none; }
+
+/* Pantalla de detalles de la pista cargada / en curso */
+.deck-detail {
+  grid-area: detail;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid #0a0d0f;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #0f1518, #171e22);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8);
+}
+.detail-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.detail-cell.detail-wide { grid-column: span 4; }
+.detail-cell span { color: var(--gris-met); font-size: 8px; font-weight: 700; letter-spacing: .1em; }
+.detail-cell b {
+  overflow: hidden;
+  color: #d8e8de;
+  font: 700 11px/1.25 "Courier New", monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail-cell.detail-wide b { color: #eef3f5; font-size: 12px; }
+.detail-cell.live b { color: var(--led-verde); }
+.detail-cell.warn b { color: #ffe08a; }
+
+/* Vúmetro de player */
+.player-vu {
+  grid-area: vu;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  height: 132px;
+  padding: 3px;
+  border: 1px solid #000;
+  border-radius: 4px;
+  background: #0f1417;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, .8);
+}
+
+.vu-segment {
+  flex: 1 1 0;
+  min-height: 0;
+  border-radius: 1px;
+  background: var(--vu-off);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .65);
+}
+
+/* Pitch */
+.pitch-block {
+  grid-area: pitch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pitch-block .pitch-fader { align-self: center; }
+.pitch-buttons { width: 100%; justify-content: center; }
+.pitch-label { color: var(--gris-met); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.pitch-value {
+  width: 100%;
+  padding: 2px 0;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #0d1113;
+  color: #cfe4d6;
+  font: 700 11px/1.2 "Courier New", monospace;
+  text-align: center;
+}
+
+.pitch-fader,
+.channel-fader,
+.eq-fader {
+  appearance: none;
+  -webkit-appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 28px;
+  height: 92px;
+  margin: 0;
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #1b2125 0%, #0d1113 45%, #1b2125 100%);
+  box-shadow: inset 0 0 5px rgba(0, 0, 0, .8);
+  cursor: ns-resize;
+}
+.pitch-fader::-webkit-slider-runnable-track,
+.channel-fader::-webkit-slider-runnable-track,
+.eq-fader::-webkit-slider-runnable-track { width: 4px; background: #050708; border-radius: 2px; }
+.pitch-fader::-moz-range-track,
+.channel-fader::-moz-range-track,
+.eq-fader::-moz-range-track { width: 4px; background: #050708; border-radius: 2px; }
+.pitch-fader::-webkit-slider-thumb,
+.channel-fader::-webkit-slider-thumb,
+.eq-fader::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 11px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+  margin-left: -10px;
+}
+.pitch-fader::-moz-range-thumb,
+.channel-fader::-moz-range-thumb,
+.eq-fader::-moz-range-thumb {
+  width: 24px;
+  height: 11px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+  margin-left: -10px;
+}
+
+.pitch-buttons { display: flex; gap: 3px; }
+.pitch-buttons button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #3c454b, #22282c);
+  font-size: 10px;
+  line-height: 1;
+}
+.pitch-buttons button:active { background: #12171a; }
+
+/* TRIM + EQ de 3 bandas por deck (antes del analizador y del rack FX) */
+.deck-eq {
+  grid-area: eq;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid #0a0d0f;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #141a1d, #0d1215);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8);
+}
+.eq-band { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.eq-label { color: var(--gris-met); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.eq-band-trim .eq-label { color: #ffe08a; }
+.eq-fader { width: 22px; height: 66px; }
+.eq-val {
+  width: 100%;
+  padding: 1px 0;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #0d1113;
+  color: #cfe4d6;
+  font: 700 10px/1.2 "Courier New", monospace;
+  text-align: center;
+  white-space: nowrap;
+}
+.eq-btn {
+  padding: 3px 5px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #3c454b, #22282c);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.eq-btn:hover { background: linear-gradient(180deg, #4c565d, #2b3237); }
+.eq-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .7); }
+.eq-reset-all { align-self: center; margin-bottom: 2px; }
+
+/* Jog / dial de posición por deck: arrastre circular, arrastre horizontal y rueda.
+   El anillo usa --jog-pos y la aguja --jog-angle; JS sólo escribe esas dos variables. */
+.jog-block {
+  grid-area: jog;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #0a0d0f;
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-3));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8);
+}
+.jog-wheel {
+  position: relative;
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  border: 2px solid #050708;
+  border-radius: 50%;
+  background: conic-gradient(from -90deg,
+    var(--accent) 0 var(--jog-pos, 0%),
+    var(--jog-track) var(--jog-pos, 0%) 100%);
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, .9), 0 2px 5px rgba(0, 0, 0, .6);
+  cursor: grab;
+  touch-action: none;
+}
+.jog-wheel:active { cursor: grabbing; }
+.jog-wheel:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.jog-face {
+  position: absolute;
+  inset: 7px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #0a0c0e;
+  border-radius: 50%;
+  background: var(--fader-knob);
+  box-shadow: inset 0 1px 4px rgba(255, 255, 255, .35), 0 1px 3px rgba(0, 0, 0, .7);
+}
+.jog-marker { position: absolute; inset: 0; border-radius: 50%; transform: rotate(var(--jog-angle, 0deg)); }
+.jog-marker::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 3px;
+  height: 13px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--accent-3);
+  box-shadow: 0 0 4px rgba(0, 0, 0, .7);
+}
+.jog-cap { color: #16202a; font: 700 9px/1 "Courier New", monospace; letter-spacing: .1em; }
+.jog-info { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.jog-label { color: var(--gris-met); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.jog-readout {
+  min-width: 74px;
+  padding: 3px 7px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #0d1113;
+  color: var(--accent);
+  font: 700 14px/1.2 "Courier New", monospace;
+}
+.jog-reset {
+  padding: 2px 7px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #3c454b, #22282c);
+  font-size: 9px;
+  font-weight: 700;
+}
+.jog-reset:hover { background: linear-gradient(180deg, #4c565d, #2b3237); }
+
+/* Transporte */
+.player-controls { grid-area: controls; min-width: 0; }
+
+.transport { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+
+.transport button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 9px 2px;
+  color: #e3e9ec;
+  border: 1px solid #080a0c;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #454f56, #21272b);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 3px rgba(0, 0, 0, .5);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+.transport button:hover { background: linear-gradient(180deg, #515b63, #282f34); }
+.transport button:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .75); }
+.transport .btn-cue { color: #ffe08a; }
+.transport .btn-play { color: #b9f3c4; }
+.transport .btn-eject { background: linear-gradient(180deg, #9b7ec1, var(--expel-violet)); color: #fff; }
+
+.led-strip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 8px;
+  height: 7px;
+}
+.led { border-radius: 2px; background: var(--led-off); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .7); }
+
+/* ---------- Espejo de cabina: A a la izquierda, B a la derecha ----------
+   Ambos decks conservan EXACTAMENTE los mismos ids, etiquetas y controles:
+   sólo se invierte su disposición visual. En A el bloque PITCH queda en el
+   borde exterior izquierdo y en B en el exterior derecho; LCD y vúmetro son
+   simétricos respecto al centro de la consola. */
+#player-a {
+  grid-template-columns: 78px 26px minmax(0, 1fr);
+  grid-template-areas:
+    "title title title"
+    "pitch vu screen"
+    "detail detail detail"
+    "eq eq eq"
+    "jog jog jog"
+    "controls controls controls";
+}
+#player-b {
+  grid-template-columns: minmax(0, 1fr) 26px 78px;
+  grid-template-areas:
+    "title title title"
+    "screen vu pitch"
+    "detail detail detail"
+    "eq eq eq"
+    "jog jog jog"
+    "controls controls controls";
+}
+
+/* Bloques internos del player B en simetría especular, sin reordenar el DOM. */
+#player-b .player-title,
+#player-b .lcd-head,
+#player-b .lcd-values,
+#player-b .jog-block,
+#player-b .pitch-buttons { flex-direction: row-reverse; }
+#player-b .jog-info { align-items: flex-end; }
+#player-b .lcd-msg { text-align: right; }
+#player-b .lcd-progress { left: auto; right: 0; }
+/* 'direction: rtl' invierte el orden de las celdas del grid; se restaura en los
+   hijos para que textos, cifras y símbolos se lean de izquierda a derecha. */
+#player-b .deck-detail,
+#player-b .deck-eq,
+#player-b .transport { direction: rtl; }
+#player-b .deck-detail > *,
+#player-b .deck-eq > *,
+#player-b .transport > * { direction: ltr; }
+
+/* ---------- ZONA C: mezclador ---------- */
+.mixer {
+  padding: 12px 16px 14px;
+  border: 1px solid var(--rail-edge);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: var(--bevel), 0 5px 14px rgba(0, 0, 0, .45);
+}
+
+.section-label { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; color: var(--plata); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-align: center; }
+.section-label > span { flex: 0 0 auto; white-space: nowrap; }
+/* Dos líneas simétricas dejan el título exactamente centrado. */
+.section-label::before,
+.section-label i { content: ''; flex: 1 1 0; height: 1px; }
+.section-label::before { background: linear-gradient(270deg, var(--gris-met), transparent); }
+.section-label i { background: linear-gradient(90deg, var(--gris-met), transparent); }
+
+.mixer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  justify-items: center;
+  gap: 16px;
+}
+
+.mix-channel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mix-channel .channel-fader { height: 110px; width: 30px; }
+
+/* Escala de los faders de canal (misma idea que la referencia PCDJ): 0-10,
+   «min» abajo, «max» arriba y una raya por paso. Es puramente decorativa
+   (aria-hidden + pointer-events:none): el <input> sigue recibiendo arrastre,
+   rueda y doble clic exactamente igual que antes. */
+.fader-row { display: flex; align-items: center; gap: 6px; }
+.fader-row--right { flex-direction: row-reverse; }
+.fader-scale {
+  position: relative;
+  width: 30px;
+  height: 110px;             /* mismo recorrido que .channel-fader */
+  color: var(--gris-met);
+  pointer-events: none;
+  /* Regla PCDJ: raíl longitudinal + muescas menores cada paso. Decorativo,
+     detrás de la numeración, sin interceptar el arrastre del <input>. */
+  background:
+    repeating-linear-gradient(180deg, rgba(214, 226, 232, .24) 0 1px, transparent 1px 11px) right center / 5px 100% no-repeat,
+    linear-gradient(180deg, rgba(214, 226, 232, .34), rgba(214, 226, 232, .34)) calc(100% - 7px) center / 1px calc(100% - 12px) no-repeat;
+}
+.scale-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  color: var(--plata);
+  font: 700 8px/1 "Courier New", monospace;
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: .85;
+}
+.scale-max { top: 0; }
+.scale-min { bottom: 0; }
+.scale-body {
+  position: absolute;
+  top: 13px;
+  bottom: 13px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.scale-step { display: flex; align-items: center; gap: 2px; height: 0; }
+.scale-step b {
+  flex: 0 0 13px;
+  color: var(--gris-met);
+  font: 700 8px/1 "Courier New", monospace;
+  text-align: right;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .9);
+}
+.scale-step i { flex: 0 0 8px; height: 1px; background: var(--gris-met); opacity: .8; }
+.scale-step.scale-major b { color: var(--plata); }
+.scale-step.scale-major i { flex-basis: 11px; height: 2px; background: var(--plata); opacity: .95; }
+.fader-row--right .scale-step { flex-direction: row-reverse; }
+.fader-row--right .scale-step b { text-align: left; }
+
+.chan-badge {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #0a0c0e;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4b555c, #22282c);
+  color: var(--plata);
+  font-weight: 700;
+}
+.chan-caption { color: var(--gris-met); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+
+.mix-vu { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* Escala dB grabada a los lados del vúmetro: 10 divisiones por lado sobre el
+   chasis del canvas (donde drawMasterVU no pinta barras). No tapa lecturas ni
+   recibe eventos; los colores de LED/vúmetro siguen intactos. */
+.vu-wrap { position: relative; display: block; }
+.vu-ruler {
+  position: absolute;
+  inset: 1px;
+  border-radius: 3px;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(214, 226, 232, .38) 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(180deg, rgba(214, 226, 232, .38) 0 1px, transparent 1px 10%);
+  background-size: 5px 100%, 5px 100%;
+  background-position: left center, right center;
+  background-repeat: no-repeat;
+}
+#vu-meter {
+  display: block;
+  width: 90px;
+  height: 150px;                 /* más presencia en el mezclador */
+  border: 1px solid #000;
+  border-radius: 4px;
+  /* Los segmentos los pinta main.js; aquí sólo el chasis oscuro. Los colores
+     de LED/vúmetro no se redefinen por skin. */
+  background: linear-gradient(180deg, #0d1417, #070b0d);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, .9), 0 0 10px rgba(57, 255, 106, .06);
+}
+
+.crossfade-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--rail-edge);
+  border-radius: 6px;
+  background: #171c20;
+  box-shadow: var(--bevel);
+}
+.xfade-end { color: var(--plata); font-weight: 700; }
+/* Ambos contadores comparten estilo: #cf-value (B) se conserva por compatibilidad. */
+.xfade-val,
+#cf-value {
+  min-width: 46px;
+  padding: 2px 6px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #0c1012;
+  color: #cfe4d6;
+  font: 700 11px/1.4 "Courier New", monospace;
+  text-align: center;
+}
+
+#crossfader {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  border: 1px solid #07090b;
+  border-radius: 4px;
+  /* Rayas de referencia sobre la pista: 10 divisiones y una marca central
+     más marcada. Decorativo, no añade nodos ni cambia el valor del fader. */
+  background-color: #0e1316;
+  background-image:
+    linear-gradient(rgba(214, 226, 232, .9), rgba(214, 226, 232, .9)),
+    linear-gradient(90deg, rgba(214, 226, 232, .42) 0 1px, transparent 1px),
+    repeating-linear-gradient(90deg, rgba(214, 226, 232, .22) 0 1px, transparent 1px 5%),
+    linear-gradient(180deg, #0a0d0f, #22282c);
+  background-size: 2px 100%, 10% 100%, 100% 3px, 100% 100%;
+  background-position: center center, left center, center bottom, center center;
+  background-repeat: no-repeat, repeat-x, repeat-x, no-repeat;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9);
+  cursor: ew-resize;
+}
+#crossfader::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 26px;
+  border: 1px solid #4c565d;
+  border-radius: 4px;
+  background: var(--fader-knob);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .8);
+  margin-top: -9px;
+}
+#crossfader::-moz-range-thumb {
+  width: 20px;
+  height: 26px;
+  border: 1px solid #4c565d;
+  border-radius: 4px;
+  background: var(--fader-knob);
+  margin-top: -9px;
+}
+
+/* Rayas de agarre en los tiradores de volumen y del crossfader. Se superponen
+   al degradado --fader-knob de cada skin: no cambian colores ni interfieren
+   con arrastre, rueda o doble clic (siguen siendo los mismos <input>). */
+.channel-fader::-webkit-slider-thumb {
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, .55) 2px 3px),
+    var(--fader-knob);
+}
+.channel-fader::-moz-range-thumb {
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, .55) 2px 3px),
+    var(--fader-knob);
+}
+#crossfader::-webkit-slider-thumb {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 3px, rgba(0, 0, 0, .55) 3px 4px),
+    var(--fader-knob);
+}
+#crossfader::-moz-range-thumb {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 3px, rgba(0, 0, 0, .55) 3px 4px),
+    var(--fader-knob);
+}
+
+/* ---------- MAIN: salida principal de la mesa ----------
+   Bloque de cabina con dial graduado, indicador LED/numérico y fader integrado.
+   Es sólo interfaz: los tres controles escriben en el MISMO gain maestro mediante
+   setMaster(). No hay nodos nuevos ni cambios en el analizador pre-crossfader. */
+.main-row { display: flex; justify-content: center; margin-top: 12px; }
+.main-block {
+  /* El recorrido de LEVEL aprovecha todo el ancho sobrante junto al dial y
+     al indicador, equilibrado a ambos lados y centrado como el crossfader. */
+  width: min(100%, 720px);
+  display: grid;
+  grid-template-columns: 56px auto minmax(0, 1fr);
+  grid-template-areas:
+    "dial meter slider"
+    "caption caption caption";
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 16px 8px;
+  border: 1px solid var(--rail-edge);
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: var(--bevel), 0 2px 6px rgba(0, 0, 0, .45);
+}
+.main-caption {
+  grid-area: caption;
+  color: var(--plata);
+  font: 700 9px/1 "Courier New", monospace;
+  letter-spacing: .22em;
+  text-align: center;
+}
+.main-dial-wrap { grid-area: dial; position: relative; display: grid; place-items: center; width: 56px; height: 56px; }
+.main-dial { width: 40px; height: 40px; z-index: 1; }
+.main-dial .dial-pointer { background: var(--accent); }
+/* Marcas grabadas alrededor del dial: 21 muescas entre -135° y +135°. */
+.main-dial-ticks {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(from -135deg, var(--gris-met) 0 1deg, transparent 1deg 13.5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 23px, #000 24px 28px, transparent 29px);
+  mask: radial-gradient(circle, transparent 0 23px, #000 24px 28px, transparent 29px);
+  opacity: .8;
+}
+.main-meta { grid-area: meter; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.main-leds { display: flex; gap: 3px; padding: 3px 4px; border: 1px solid #07090b; border-radius: 3px; background: #0b1012; }
+.main-leds span {
+  width: 8px;
+  height: 11px;
+  border: 1px solid #050708;
+  border-radius: 2px;
+  background: var(--vu-off);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, .9);
+}
+.main-out {
+  min-width: 44px;
+  padding: 2px 5px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #0c1012;
+  color: #cfe4d6;
+  font: 700 12px/1.2 "Courier New", monospace;
+  text-align: center;
+}
+.main-slider {
+  grid-area: slider;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--gris-met);
+  font: 700 9px/1 "Courier New", monospace;
+  letter-spacing: .12em;
+}
+.main-slider input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  border: 1px solid #07090b;
+  border-radius: 4px;
+  background-color: #101518;
+  background-image:
+    linear-gradient(rgba(214, 226, 232, .85), rgba(214, 226, 232, .85)),
+    repeating-linear-gradient(90deg, rgba(214, 226, 232, .3) 0 1px, transparent 1px 10%);
+  background-size: 2px 100%, 100% 4px;
+  background-position: center center, center bottom;
+  background-repeat: no-repeat, repeat-x;
+  cursor: ew-resize;
+}
+.main-slider input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 20px;
+  margin-top: -7px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .8);
+}
+.main-slider input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 20px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+}
+[data-skin="barca"] .main-block { border-color: #0d0718; background: var(--bc-panel); }
+[data-skin="barca"] .main-dial .dial-pointer { background: var(--bc-blend); box-shadow: 0 0 5px var(--bc-blend); }
+
+.mixer-foot { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-top: 12px; }
+.mini-control { display: flex; align-items: center; gap: 8px; color: var(--gris-met); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.mini-control input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 120px;
+  height: 6px;
+  border: 1px solid #07090b;
+  border-radius: 3px;
+  background-color: #101518;
+  /* Diez muescas bajo el recorrido, como en un fader de mesa. */
+  background-image: repeating-linear-gradient(90deg, rgba(214, 226, 232, .26) 0 1px, transparent 1px 10%);
+  background-size: 100% 3px;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+.mini-control input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 12px;
+  height: 16px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+  margin-top: -5px;
+}
+.mini-control input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 16px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+  margin-top: -5px;
+}
+
+/* ---------- ZONA D: biblioteca ---------- */
+.library {
+  overflow: hidden;
+  border: 1px solid var(--rail-edge);
+  border-radius: var(--radius);
+  background: var(--grafito);
+  box-shadow: var(--bevel), 0 5px 14px rgba(0, 0, 0, .4);
+}
+
+.lib-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border-bottom: 1px solid #0a0d0f;
+}
+.lib-name { color: #eef3f5; font-weight: 700; }
+.lib-btn {
+  padding: 3px 8px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #4a545b, #262c30);
+  font-size: 10px;
+}
+.lib-btn:active { background: #14191c; }
+.lib-hint { margin-left: auto; color: #9daab2; font-size: 10px; }
+
+.lib-table { position: relative; max-height: 230px; overflow: auto; background: #101619; }
+.lib-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.lib-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 8px;
+  border-bottom: 1px solid #050708;
+  background: linear-gradient(180deg, #4a545b, #343d43);
+  color: #e9eff2;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: left;
+  letter-spacing: .04em;
+}
+.lib-table thead th .sort-indicator { float: right; color: #cfd8dd; }
+.lib-table .col-check { width: 34px; }
+.lib-table .col-bpm { width: 78px; }
+.lib-table .col-artist { width: 20%; }
+.lib-table .col-track { width: 36%; }
+.lib-table .col-version { width: 14%; }
+.lib-table .col-comment { width: auto; }
+
+.lib-table tbody tr { border-bottom: 1px solid #1b2226; cursor: pointer; }
+.lib-table tbody td { padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, .025); }
+.lib-table tbody tr:hover { background: #43505a; }
+.lib-table tbody tr.sel { background: #2f6d9c; color: #fff; }
+.lib-table tbody tr.played td { opacity: .55; }
+.lib-table tbody tr.hid { display: none; }
+
+.lib-empty {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  color: #6c7a83;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* ---------- Asignación rápida: botonera hover y menú contextual ---------- */
+/*
+ * La botonera vive DENTRO de la última celda, en un flex container junto al
+ * texto del comment. Los botones están siempre en el layout (visibility:
+ * hidden), por eso al aparecer no desplazan columnas ni tapan el texto: el
+ * espacio ya está reservado y el comment se elipsa antes de llegar a ellos.
+ */
+.lib-table tbody td.comment-cell { padding: 4px 8px; }
+.comment-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.comment-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-quick {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lib-table tbody tr:hover .row-quick,
+.lib-table tbody tr.row-hover .row-quick,
+.lib-table tbody tr.sel .row-quick {
+  visibility: visible;
+  pointer-events: auto;
+}
+.quick-btn {
+  padding: 2px 6px;
+  color: var(--aluminio);
+  border: 1px solid #0a0c0e;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #4d575e, #252b2f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .6);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.quick-btn:hover { background: linear-gradient(180deg, #5c6770, #30383d); color: #fff; }
+.quick-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .7); }
+.quick-a { color: #cfe4d6; }
+.quick-b { color: #ffe08a; }
+
+/* Menú contextual metálico, posicionado con coordenadas de viewport */
+.track-context-menu {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  min-width: 226px;
+  padding: 5px;
+  border: 1px solid #080a0c;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #3b444b, #20262b);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.track-context-menu.open { display: block; }
+.track-context-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  color: var(--aluminio);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+}
+.track-context-menu button:hover {
+  color: #fff;
+  border-color: #0a0c0e;
+  background: linear-gradient(180deg, #4f5a62, #2d353a);
+}
+.track-context-menu button:active { background: #171c1f; }
+.track-context-menu button[data-ctx-play="1"] { color: #cfe4d6; }
+.track-context-menu button[data-ctx-play="1"]:hover { color: #e8ffef; }
+.ctx-divider { height: 1px; margin: 4px 3px; background: #12171a; }
+/* Menú de recordcases: mismo look, ancho contenido y opción de borrado clara. */
+.folder-context-menu { min-width: 196px; }
+.track-context-menu button[hidden] { display: none; }
+.track-context-menu button.ctx-danger { color: #ff8a8a; }
+.track-context-menu button.ctx-danger:hover { color: #fff; border-color: #a83232; background: linear-gradient(180deg, #7a2a2a, #3d1212); }
+
+.lib-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid #080a0c;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+}
+.lib-controls > input[type="text"] {
+  flex: 1 1 200px;
+  min-width: 120px;
+  padding: 5px 8px;
+  color: var(--black);
+  border: 1px solid #07090b;
+  border-radius: 4px;
+  background: #d8dfe3;
+}
+.lib-controls button {
+  padding: 5px 11px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #48525a, #252b2f);
+  font-size: 11px;
+  font-weight: 700;
+}
+.lib-controls button.active { color: #10201a; background: linear-gradient(180deg, #8ec9a2, #4f9a68); }
+/* Carga + play en un clic: se distingue del «→ A/B» de sólo carga. */
+.lib-controls .btn-loadplay { color: #e7f3ff; border-color: #173c5b; background: linear-gradient(180deg, #235d86, #122d45); }
+.lib-controls #btn-playload-b { color: #ffe7f1; border-color: #5b173a; background: linear-gradient(180deg, #86224f, #451126); }
+.lib-controls .btn-danger { color: #ffd7d7; border-color: #4a1c1c; background: linear-gradient(180deg, #6d2b2b, #3d1414); }
+.lib-controls .btn-danger:hover { color: #fff; border-color: #ff5252; box-shadow: 0 0 9px rgba(255, 82, 82, .4); }
+.lib-controls .check { display: flex; align-items: center; gap: 5px; color: #b9c4ca; font-size: 11px; }
+.lib-controls .check input { accent-color: var(--plata); margin: 0; }
+/* Misma altura para TODOS los controles de la barra: botones, selector,
+   campo de filtro y etiquetas de casilla quedan alineados aunque se envuelvan. */
+.lib-controls button,
+.lib-controls select,
+.lib-controls > input[type="text"],
+.lib-controls .check {
+  height: 30px;
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1;
+  vertical-align: middle;
+}
+.lib-controls button,
+.lib-controls .check { display: inline-flex; align-items: center; }
+
+/* ---------- ZONA E: estado ---------- */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--rail-edge);
+  border-radius: 6px;
+  background: #0e1214;
+  box-shadow: var(--bevel);
+  color: #97a5ad;
+  font: 11px/1.4 "Courier New", monospace;
+}
+.status-bar #track-count { color: var(--led-verde); font-weight: 700; }
+.status-bar #status-msg { margin-left: auto; color: var(--plata); }
+.status-bar #mini-viewer { color: #ffe08a; font-weight: 700; }
+
+/* Botón de carga de archivos */
+.lib-controls #btn-add {
+  color: #eaf3ee;
+  background: linear-gradient(180deg, #4a6e5a, #244437);
+  border-color: #0c1a13;
+}
+
+/* Arrastre de archivos / filas */
+.app.drag-over, .library.drag-over {
+  outline: 2px dashed var(--plata);
+  outline-offset: -4px;
+}
+/* Mientras se arrastra una fila, todos los decks se ven como destinos válidos */
+.app.dragging-track .player.drop-target {
+  box-shadow: inset 0 0 0 1px var(--accent-2), 0 4px 12px rgba(0, 0, 0, .45);
+}
+.player.drop-target.drag-over {
+  outline: 2px dashed var(--led-verde);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 2px var(--led-verde), inset 0 0 34px rgba(43, 209, 58, .18), 0 6px 18px rgba(0, 0, 0, .6);
+}
+/* Aviso centrado sobre el deck receptor; no intercepta el soltar. */
+.player.drop-target.drag-over::after {
+  content: 'SUELTA AQUÍ PARA CARGAR';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: rgba(6, 12, 9, .58);
+  color: #d7ffe0;
+  font: 700 12px/1.2 "Courier New", monospace;
+  letter-spacing: .12em;
+  text-shadow: 0 0 10px rgba(43, 209, 58, .8);
+  pointer-events: none;
+}
+.lib-table tbody tr[draggable="true"] { cursor: grab; }
+.lib-table tbody tr[draggable="true"]:active { cursor: grabbing; }
+.lib-table tbody tr.dragging { opacity: .45; }
+.lib-table tbody tr.dragging .row-quick { visibility: hidden !important; }
+.top-btn.active { color: #10201a; background: linear-gradient(180deg, #8ec9a2, #4f9a68); }
+.transport button.active { box-shadow: inset 0 0 0 1px var(--led-verde), inset 0 2px 5px rgba(0, 0, 0, .7); }
+
+/* Diálogos metálicos */
+.metal-dialog {
+  width: min(420px, 92vw);
+  padding: 18px 20px;
+  color: var(--aluminio);
+  border: 1px solid #080a0c;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #30383e, #1b2125);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+.metal-dialog::backdrop { background: rgba(0, 0, 0, .7); }
+.metal-dialog h2 { margin: 0 0 12px; color: var(--plata); font-size: 17px; font-style: italic; }
+.metal-dialog p { margin: 6px 0; color: #a9b5bc; font-size: 12px; }
+.metal-dialog .dialog-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 34px;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: #b9c4ca;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.metal-dialog .dialog-row output { text-align: center; font-family: "Courier New", monospace; color: var(--led-verde); }
+.metal-dialog > button {
+  display: block;
+  margin: 16px 0 0 auto;
+  padding: 6px 14px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #48525a, #252b2f);
+}
+
+/* Tabla de mapeo MIDI (plantilla Numark NV II) dentro de cfg */
+.midi-map { margin-top: 14px; border-top: 1px solid #101418; padding-top: 10px; }
+.midi-map summary { color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer; }
+.midi-map-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 10px; }
+.midi-map-table th, .midi-map-table td { padding: 3px 4px; border-bottom: 1px solid #1b2226; text-align: left; }
+.midi-map-table th { color: var(--gris-met); font-size: 9px; letter-spacing: .06em; }
+.midi-map-table td { color: #b9c4ca; font-family: "Courier New", monospace; }
+.midi-note { color: var(--gris-met) !important; font-size: 10px !important; font-style: italic; }
+
+/* ---------- ZONA C2: banco de efectos ---------- */
+.fx-rack {
+  padding: 12px 16px 14px;
+  border: 1px solid var(--rail-edge);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--grafito), var(--surface-2));
+  box-shadow: var(--bevel), 0 5px 14px rgba(0, 0, 0, .45);
+}
+.fx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fx-channel {
+  display: grid;
+  grid-template-columns: 26px repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #0b0e10;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #394248, #20262a);
+  box-shadow: var(--bevel);
+}
+.fx-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #0a0c0e;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4b555c, #22282c);
+  color: var(--plata);
+  font-weight: 700;
+}
+.fx-a .fx-badge { color: #cfe4d6; }
+.fx-b .fx-badge { color: #ffe08a; }
+.fx-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fx-caption {
+  color: var(--gris-met);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.fx-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.fx-filter-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: center; gap: 8px; min-width: 0; }
+
+/* Mando giratorio: arrastre vertical/horizontal, rueda y doble clic = reset */
+.dial {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #050708;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, var(--panel-hi), #080b0d 78%);
+  box-shadow: inset 0 0 5px rgba(0, 0, 0, .9), 0 2px 4px rgba(0, 0, 0, .6);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dial-face {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #0a0c0e;
+  border-radius: 50%;
+  background: var(--fader-knob);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .4);
+  transform: rotate(var(--dial-turn, -135deg));
+}
+.dial-pointer {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 3px rgba(0, 0, 0, .6);
+}
+.fx-seg button, .fx-toggle, .fx-motion button {
+  padding: 5px 2px;
+  color: var(--plata);
+  border: 1px solid #080a0c;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #454f56, #21272b);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.fx-seg button:hover, .fx-toggle:hover, .fx-motion button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #515b63, #282f34);
+}
+.fx-a .fx-seg button.active {
+  color: #10201a;
+  background: linear-gradient(180deg, #8ec9a2, #4f9a68);
+}
+.fx-b .fx-seg button.active {
+  color: #2a1c00;
+  background: linear-gradient(180deg, #f0cf7a, #c79b3a);
+}
+.fx-toggle[aria-pressed="true"] {
+  color: #10201a;
+  background: linear-gradient(180deg, #8ec9a2, #4f9a68);
+}
+.fx-b .fx-toggle[aria-pressed="true"] {
+  color: #2a1c00;
+  background: linear-gradient(180deg, #f0cf7a, #c79b3a);
+}
+.fx-slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 5px;
+  color: var(--gris-met);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.fx-slider output {
+  color: #cfe4d6;
+  font: 700 10px/1.2 "Courier New", monospace;
+  text-align: right;
+}
+.fx-slider input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  margin: 0;
+  border: 1px solid #07090b;
+  border-radius: 3px;
+  background: #101518;
+  cursor: ew-resize;
+}
+.fx-slider input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 12px;
+  height: 16px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+  margin-top: -5px;
+}
+.fx-slider input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 16px;
+  border: 1px solid #4c565d;
+  border-radius: 3px;
+  background: var(--fader-knob);
+}
+.fx-motion { flex-direction: row; align-items: flex-end; }
+.fx-motion button { flex: 1; min-width: 0; }
+.fx-motion button[data-brake] { color: #ffc4c4; }
+.fx-motion button[data-start] { color: #cfe4d6; }
+.fx-motion button:disabled { opacity: .35; cursor: not-allowed; }
+.transport button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ---------- Recordcases / carpetas ---------- */
+.folder-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 54px;
+  overflow: auto;
+}
+.chip {
+  padding: 3px 8px;
+  color: #b9c4ca;
+  border: 1px solid #0a0c0e;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #465159, #272e32);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.chip:hover { color: #fff; border-color: #5d6770; }
+.chip.active { color: #10201a; background: linear-gradient(180deg, #9ad3ac, #59a271); font-weight: 700; }
+.chip.drop-hover { outline: 2px dashed var(--led-verde); outline-offset: 1px; }
+.chip-count { margin-left: 4px; opacity: .7; }
+.ctx-folders-title {
+  padding: 4px 10px 2px;
+  color: var(--gris-met);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.ctx-folders button { font-size: 10px; }
+.ctx-folders .ctx-empty { padding: 4px 10px; color: #7d8a92; font-size: 10px; }
+.lib-controls select {
+  flex: 0 1 160px;
+  min-width: 110px;
+  height: 30px;
+  padding: 0 6px;
+  color: var(--aluminio);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: #1d2428;
+  font-size: 11px;
+}
+.lib-table tbody tr.missing td { color: #93a0a8; font-style: italic; }
+.lib-table tbody tr.missing .comment-text::after { content: ' ⚠'; color: #ffe08a; font-style: normal; }
+
+/* Diálogo de recordcases */
+.rc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 230px;
+  overflow: auto;
+  margin: 10px 0;
+}
+.rc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; }
+.rc-row input, .rc-new input {
+  min-width: 0;
+  padding: 5px 7px;
+  color: var(--black);
+  border: 1px solid #07090b;
+  border-radius: 4px;
+  background: #d8dfe3;
+  font-size: 12px;
+}
+.rc-row .rc-count { color: var(--gris-met); font-size: 10px; white-space: nowrap; }
+.rc-row button, .rc-new button {
+  padding: 5px 9px;
+  color: var(--plata);
+  border: 1px solid #0a0c0e;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #48525a, #252b2f);
+  font-size: 10px;
+  font-weight: 700;
+}
+.rc-row button.danger {
+  color: #ffdada;
+  border-color: #6b1d1d;
+  background: linear-gradient(180deg, #7a2a2a, #3d1212);
+}
+.rc-row button.danger:hover { color: #fff; border-color: #ff5252; box-shadow: 0 0 9px rgba(255, 82, 82, .45); }
+[data-skin="barca"] .rc-row button.danger:hover { border-color: var(--bc-neon-red); box-shadow: 0 0 9px rgba(255, 77, 134, .4); }
+.rc-new { display: flex; gap: 6px; margin-top: 10px; }
+.rc-new input { flex: 1; }
+
+/* ---------- Adaptación ---------- */
+@media (max-width: 820px) {
+  .players-row { grid-template-columns: 1fr; }
+  .fx-grid { grid-template-columns: 1fr; }
+  .lib-hint { display: none; }
+  /* En cabina apilada el reparto 50/50 pasa a franjas arriba/abajo:
+     grana arriba (A), azul abajo (B). */
+  [data-skin="barca"] .app,
+  [data-skin="barca"] .top-bar,
+  [data-skin="barca"] .fx-rack,
+  [data-skin="barca"] .mixer,
+  [data-skin="barca"] .lib-header,
+  [data-skin="barca"] .lib-controls,
+  [data-skin="barca"] .status-bar {
+    background: linear-gradient(180deg, #3a0019 0%, #2a1442 50%, #08285a 100%);
+  }
+}
+
+@media (max-width: 520px) {
+  body { padding: 8px 6px 16px; }
+  .app { padding: 6px; }
+  .brand-title { font-size: 21px; }
+  .player { grid-template-columns: minmax(0, 1fr) 22px 66px; gap: 7px; padding: 9px; }
+  /* El espejo se mantiene también en cabina apilada. */
+  #player-a { grid-template-columns: 66px 22px minmax(0, 1fr); }
+  #player-b { grid-template-columns: minmax(0, 1fr) 22px 66px; }
+  .pitch-fader { width: 24px; }
+  .transport { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mixer-grid { gap: 8px; }
+  .main-block {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "dial meter"
+      "slider slider"
+      "caption caption";
+    width: 100%;
+    gap: 8px 10px;
+    padding: 8px 10px;
+  }
+  .deck-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-cell.detail-wide { grid-column: span 2; }
+  .fx-channel { grid-template-columns: 22px repeat(2, minmax(0, 1fr)); gap: 7px; padding: 8px; }
+  .fx-motion { grid-column: 2 / -1; }
+  .deck-eq { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+  .eq-fader { height: 56px; }
+  .eq-val { font-size: 9px; }
+  .eq-reset-all { grid-column: 1 / -1; }
+  .session { gap: 6px; padding: 4px 7px; }
+  .session-value { font-size: 13px; }
+  .top-controls { gap: 6px; }
+  .jog-wheel { flex-basis: 60px; width: 60px; height: 60px; }
+  .jog-readout { min-width: 62px; font-size: 12px; }
+}

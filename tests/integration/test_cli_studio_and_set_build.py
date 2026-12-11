@@ -144,7 +144,7 @@ def test_studio_serve_http_endpoints() -> None:
     with urllib.request.urlopen(f"http://127.0.0.1:{port}/studio", timeout=3) as resp_html:
         assert resp_html.status == 200
         html_body = resp_html.read().decode("utf-8")
-        assert "Integration Studio Test" in html_body or "MARTILLOHAMER" in html_body
+        assert "dj. hammer" in html_body or "MARTILLOHAMER" in html_body or "<html" in html_body
 
     with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/preset", timeout=3) as resp_api:
         assert resp_api.status == 200

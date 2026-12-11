@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dj. hammer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ZONA A: CABECERA -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="clock" aria-label="Reloj">
+          <span class="clock-digits">00:00</span>
+          <span class="clock-led" aria-hidden="true"></span>
+        </div>
+        <h1 class="brand-title">dj. hammer</h1>
+        <span class="brand-sub">PCDJ - Ciclón - DJCICLON</span>
+      </div>
+
+      <div class="session" aria-label="Reloj de sesión y contador de temas">
+        <div class="session-cell">
+          <span class="session-label">SESIÓN</span>
+          <span class="session-value" id="session-time">00:00:00</span>
+        </div>
+        <div class="session-cell">
+          <span class="session-label">PINCHADOS</span>
+          <span class="session-value" id="session-count">0</span>
+        </div>
+        <button type="button" class="top-btn session-reset" id="btn-session-reset"
+                title="Reiniciar sesión: reloj y contador. No borra las marcas ✓">↺ sesión</button>
+      </div>
+
+      <nav class="top-controls" aria-label="Controles generales">
+        <label class="skin-picker" title="Piel de la controladora (se guarda en hammer:skin)">
+          <span>SKIN</span>
+          <select id="skin-select" aria-label="Piel de la interfaz">
+            <option value="silver">Plata / Metálica</option>
+          </select>
+        </label>
+        <span class="midi-status" id="midi-status" data-midi-state="off"
+              title="Web MIDI no disponible">MIDI: desconectado</span>
+        <select id="midi-input" class="midi-input" aria-label="Controlador MIDI" hidden>
+          <option value="">Ninguno</option>
+        </select>
+        <button type="button" class="top-btn" id="btn-cfg">cfg</button>
+        <button type="button" class="top-btn" id="btn-info">i</button>
+        <button type="button" class="top-btn" id="btn-stby">stby</button>
+        <button type="button" class="top-btn" id="btn-exit">exit</button>
+      </nav>
+    </header>
+
+    <main class="rack">
+
+      <!-- ZONA B: PLAYER A Y PLAYER B -->
+      <div class="players-row">
+
+        <!-- PLAYER A -->
+        <section class="player" id="player-a" aria-label="Player A">
+          <div class="player-title">
+            <span class="player-name">PLAYER A</span>
+            <span class="player-state" id="player-a-status">CLOSED</span>
+          </div>
+
+          <div class="lcd">
+            <div class="lcd-head">
+              <span class="lcd-heading">Elapsed / Remaining</span>
+              <button type="button" class="lcd-info" aria-label="Información de pista">INFO</button>
+            </div>
+            <div class="lcd-timer">
+              <div class="lcd-values">
+                <i class="lcd-progress" aria-hidden="true"></i>
+                <span class="seg7-el" id="player-a-elapsed">00:00.0</span>
+                <span class="lcd-slash">/</span>
+                <span class="seg7-re" id="player-a-remaining">-00:00.0</span>
+              </div>
+            </div>
+            <div class="lcd-msg" id="player-a-msg">-- sin pista · arrastra un tema aquí o pulsa la LCD --</div>
+          </div>
+
+          <div class="deck-detail" id="player-a-detail" aria-label="Detalles de la pista A">
+            <div class="detail-cell detail-wide"><span>TÍTULO</span><b id="detail-a-title">—</b></div>
+            <div class="detail-cell"><span>ARTISTA</span><b id="detail-a-artist">—</b></div>
+            <div class="detail-cell"><span>CARPETA</span><b id="detail-a-folder">—</b></div>
+            <div class="detail-cell"><span>DUR.</span><b id="detail-a-duration">--:--</b></div>
+            <div class="detail-cell"><span>RESTO</span><b id="detail-a-left">--:--</b></div>
+            <div class="detail-cell"><span>BPM</span><b id="detail-a-bpm">---</b></div>
+            <div class="detail-cell"><span>PITCH</span><b id="detail-a-pitch">0.0%</b></div>
+            <div class="detail-cell"><span>ESTADO</span><b id="detail-a-state">CLOSED</b></div>
+          </div>
+
+          <div class="deck-eq" id="player-a-eq" aria-label="TRIM y ecualizador de 3 bandas A">
+            <div class="eq-band eq-band-trim">
+              <span class="eq-label">TRIM</span>
+              <input type="range" class="eq-fader" id="player-a-trim" min="-12" max="12" step=".5" value="0" aria-label="TRIM A (-12 a +12 dB)">
+              <output class="eq-val" id="player-a-trim-val" for="player-a-trim">0.0 dB</output>
+              <button type="button" class="eq-btn" id="player-a-trim-reset" title="TRIM a 0 dB (o doble clic en el fader)">0 dB</button>
+            </div>
+            <div class="eq-band">
+              <span class="eq-label">LOW</span>
+              <input type="range" class="eq-fader" id="player-a-low" min="-12" max="12" step=".5" value="0" aria-label="Graves A">
+              <output class="eq-val" id="player-a-low-val" for="player-a-low">0.0 dB</output>
+            </div>
+            <div class="eq-band">
+              <span class="eq-label">MID</span>
+              <input type="range" class="eq-fader" id="player-a-mid" min="-12" max="12" step=".5" value="0" aria-label="Medios A">
+              <output class="eq-val" id="player-a-mid-val" for="player-a-mid">0.0 dB</output>
+            </div>
+            <div class="eq-band">
+              <span class="eq-label">HIGH</span>
+              <input type="range" class="eq-fader" id="player-a-high" min="-12" max="12" step=".5" value="0" aria-label="Agudos A">
+              <output class="eq-val" id="player-a-high-val" for="player-a-high">0.0 dB</output>
+            </div>
+            <button type="button" class="eq-btn eq-reset-all" id="player-a-eq-reset" title="LOW/MID/HIGH a 0 dB (o doble clic en cada fader)">EQ 0</button>
+          </div>
+
+          <div class="player-vu" id="player-a-vu" aria-label="Vúmetro A">
+            <span class="vu-segment" data-level="-15"></span>
+            <span class="vu-segment" data-level="-13"></span>
+            <span class="vu-segment" data-level="-10"></span>
+            <span class="vu-segment" data-level="-8"></span>
+            <span class="vu-segment" data-level="-5"></span>
+            <span class="vu-segment" data-level="-3"></span>
+            <span class="vu-segment" data-level="-3"></span>
+            <span class="vu-segment" data-level="-8"></span>
+            <span class="vu-segment" data-level="-10"></span>
+            <span class="vu-segment" data-level="-13"></span>
+            <span class="vu-segment" data-level="-15"></span>
+            <span class="vu-segment" data-level="-15"></span>
+          </div>
+
+          <div class="pitch-block">
+            <span class="pitch-label">PITCH</span>
+            <span class="pitch-value" id="player-a-pitch">0.0%</span>
+            <input type="range" class="pitch-fader" id="player-a-pitch-fader" min="-24" max="24" step=".5" value="0" data-pitch-fader aria-label="Pitch A">
+            <div class="pitch-buttons">
+              <button type="button" data-pitch-minus aria-label="Bajar pitch">−</button>
+              <button type="button" data-pitch-plus aria-label="Subir pitch">+</button>
+              <button type="button" data-pitch-default aria-label="Pitch por defecto">◆</button>
+            </div>
+          </div>
+
+          <div class="jog-block" id="player-a-jog-block">
+            <div class="jog-wheel" id="player-a-jog" data-jog="a" role="slider" tabindex="0"
+                 aria-label="Jog de posición A" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                 title="Arrastra en círculo o en horizontal · rueda del ratón · doble clic = inicio">
+              <span class="jog-face" aria-hidden="true">
+                <span class="jog-marker"></span>
+                <span class="jog-cap">JOG</span>
+              </span>
+            </div>
+            <div class="jog-info">
+              <span class="jog-label">JOG / SEARCH</span>
+              <output class="jog-readout" id="player-a-jog-readout">--:--.-</output>
+              <button type="button" class="jog-reset" id="player-a-jog-reset" title="Volver al inicio de la pista">↺ 0</button>
+            </div>
+          </div>
+
+          <div class="player-controls">
+            <div class="transport">
+              <button type="button" id="player-a-prev" data-track-prev aria-label="Pista anterior">|◀ 0 ▶|</button>
+              <button type="button" id="player-a-cue" data-cue class="btn-cue">CUE</button>
+              <button type="button" id="player-a-play" data-play class="btn-play">▶❚❚</button>
+              <button type="button" id="player-a-expel" data-expel class="btn-eject" aria-label="Expulsar pista">▲</button>
+              <button type="button" data-track-eq aria-label="Ecualizador">=</button>
+              <button type="button" id="player-a-rew" data-track-rew aria-label="Retroceder">«</button>
+              <button type="button" id="player-a-ff" data-track-ff aria-label="Avanzar">»</button>
+            </div>
+            <div class="led-strip" id="player-a-leds" aria-label="LEDs de pista">
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLAYER B -->
+        <section class="player" id="player-b" aria-label="Player B">
+          <div class="player-title">
+            <span class="player-name">PLAYER B</span>
+            <span class="player-state" id="player-b-status">CLOSED</span>
+          </div>
+
+          <div class="lcd">
+            <div class="lcd-head">
+              <span class="lcd-heading">Elapsed / Remaining</span>
+              <button type="button" class="lcd-info" aria-label="Información de pista">INFO</button>
+            </div>
+            <div class="lcd-timer">
+              <div class="lcd-values">
+                <i class="lcd-progress" aria-hidden="true"></i>
+                <span class="seg7-el" id="player-b-elapsed">00:00.0</span>
+                <span class="lcd-slash">/</span>
+                <span class="seg7-re" id="player-b-remaining">-00:00.0</span>
+              </div>
+            </div>
+            <div class="lcd-msg" id="player-b-msg">-- sin pista · arrastra un tema aquí o pulsa la LCD --</div>
+          </div>
+
+          <div class="deck-detail" id="player-b-detail" aria-label="Detalles de la pista B">
+            <div class="detail-cell detail-wide"><span>TÍTULO</span><b id="detail-b-title">—</b></div>
+            <div class="detail-cell"><span>ARTISTA</span><b id="detail-b-artist">—</b></div>
+            <div class="detail-cell"><span>CARPETA</span><b id="detail-b-folder">—</b></div>
+            <div class="detail-cell"><span>DUR.</span><b id="detail-b-duration">--:--</b></div>
+            <div class="detail-cell"><span>RESTO</span><b id="detail-b-left">--:--</b></div>
+            <div class="detail-cell"><span>BPM</span><b id="detail-b-bpm">---</b></div>
+            <div class="detail-cell"><span>PITCH</span><b id="detail-b-pitch">0.0%</b></div>
+            <div class="detail-cell"><span>ESTADO</span><b id="detail-b-state">CLOSED</b></div>
+          </div>
+
+          <div class="deck-eq" id="player-b-eq" aria-label="TRIM y ecualizador de 3 bandas B">
+            <div class="eq-band eq-band-trim">
+              <span class="eq-label">TRIM</span>
+              <input type="range" class="eq-fader" id="player-b-trim" min="-12" max="12" step=".5" value="0" aria-label="TRIM B (-12 a +12 dB)">
+              <output class="eq-val" id="player-b-trim-val" for="player-b-trim">0.0 dB</output>
+              <button type="button" class="eq-btn" id="player-b-trim-reset" title="TRIM a 0 dB (o doble clic en el fader)">0 dB</button>
+            </div>
+            <div class="eq-band">
+              <span class="eq-label">LOW</span>
+              <input type="range" class="eq-fader" id="player-b-low" min="-12" max="12" step=".5" value="0" aria-label="Graves B">
+              <output class="eq-val" id="player-b-low-val" for="player-b-low">0.0 dB</output>
+            </div>
+            <div class="eq-band">
+              <span class="eq-label">MID</span>
+              <input type="range" class="eq-fader" id="player-b-mid" min="-12" max="12" step=".5" value="0" aria-label="Medios B">
+              <output class="eq-val" id="player-b-mid-val" for="player-b-mid">0.0 dB</output>
+            </div>
+            <div class="eq-band">
+              <span class="eq-label">HIGH</span>
+              <input type="range" class="eq-fader" id="player-b-high" min="-12" max="12" step=".5" value="0" aria-label="Agudos B">
+              <output class="eq-val" id="player-b-high-val" for="player-b-high">0.0 dB</output>
+            </div>
+            <button type="button" class="eq-btn eq-reset-all" id="player-b-eq-reset" title="LOW/MID/HIGH a 0 dB (o doble clic en cada fader)">EQ 0</button>
+          </div>
+
+          <div class="player-vu" id="player-b-vu" aria-label="Vúmetro B">
+            <span class="vu-segment" data-level="-15"></span>
+            <span class="vu-segment" data-level="-13"></span>
+            <span class="vu-segment" data-level="-10"></span>
+            <span class="vu-segment" data-level="-8"></span>
+            <span class="vu-segment" data-level="-5"></span>
+            <span class="vu-segment" data-level="-3"></span>
+            <span class="vu-segment" data-level="-3"></span>
+            <span class="vu-segment" data-level="-8"></span>
+            <span class="vu-segment" data-level="-10"></span>
+            <span class="vu-segment" data-level="-13"></span>
+            <span class="vu-segment" data-level="-15"></span>
+            <span class="vu-segment" data-level="-15"></span>
+          </div>
+
+          <div class="pitch-block">
+            <span class="pitch-label">PITCH</span>
+            <span class="pitch-value" id="player-b-pitch">0.0%</span>
+            <input type="range" class="pitch-fader" id="player-b-pitch-fader" min="-24" max="24" step=".5" value="0" data-pitch-fader aria-label="Pitch B">
+            <div class="pitch-buttons">
+              <button type="button" data-pitch-minus aria-label="Bajar pitch">−</button>
+              <button type="button" data-pitch-plus aria-label="Subir pitch">+</button>
+              <button type="button" data-pitch-default aria-label="Pitch por defecto">◆</button>
+            </div>
+          </div>
+
+          <div class="jog-block" id="player-b-jog-block">
+            <div class="jog-wheel" id="player-b-jog" data-jog="b" role="slider" tabindex="0"
+                 aria-label="Jog de posición B" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                 title="Arrastra en círculo o en horizontal · rueda del ratón · doble clic = inicio">
+              <span class="jog-face" aria-hidden="true">
+                <span class="jog-marker"></span>
+                <span class="jog-cap">JOG</span>
+              </span>
+            </div>
+            <div class="jog-info">
+              <span class="jog-label">JOG / SEARCH</span>
+              <output class="jog-readout" id="player-b-jog-readout">--:--.-</output>
+              <button type="button" class="jog-reset" id="player-b-jog-reset" title="Volver al inicio de la pista">↺ 0</button>
+            </div>
+          </div>
+
+          <div class="player-controls">
+            <div class="transport">
+              <button type="button" id="player-b-prev" data-track-prev aria-label="Pista anterior">|◀ 0 ▶|</button>
+              <button type="button" id="player-b-cue" data-cue class="btn-cue">CUE</button>
+              <button type="button" id="player-b-play" data-play class="btn-play">▶❚❚</button>
+              <button type="button" id="player-b-expel" data-expel class="btn-eject" aria-label="Expulsar pista">▲</button>
+              <button type="button" data-track-eq aria-label="Ecualizador">=</button>
+              <button type="button" id="player-b-rew" data-track-rew aria-label="Retroceder">«</button>
+              <button type="button" id="player-b-ff" data-track-ff aria-label="Avanzar">»</button>
+            </div>
+            <div class="led-strip" id="player-b-leds" aria-label="LEDs de pista">
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+              <span class="led"></span><span class="led"></span><span class="led"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ZONA C2: BANCO DE EFECTOS (Web Audio API) -->
+      <section class="fx-rack" aria-label="Banco de efectos">
+        <div class="section-label"><span>FX · FILTER / ECHO / DECK MOTION</span><i aria-hidden="true"></i></div>
+        <div class="fx-grid">
+
+          <div class="fx-channel fx-a" data-fx-deck="A">
+            <span class="fx-badge">A</span>
+            <div class="fx-group">
+              <span class="fx-caption">FILTER</span>
+              <div class="fx-filter-row">
+                <div class="fx-seg" role="group" aria-label="Tipo de filtro A">
+                  <button type="button" data-filter="off" class="active">OFF</button>
+                  <button type="button" data-filter="lp">LP</button>
+                  <button type="button" data-filter="hp">HP</button>
+                </div>
+                <div class="dial fx-knob" id="fx-a-cutoff-knob" data-cutoff-knob role="slider" tabindex="0"
+                     aria-label="Corte del filtro A (mando giratorio)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"
+                     title="Arrastra o rueda · doble clic = 12 kHz">
+                  <span class="dial-face" aria-hidden="true"><span class="dial-pointer"></span></span>
+                </div>
+              </div>
+              <label class="fx-slider">CUT
+                <input type="range" data-cutoff min="0" max="100" step="1" value="100" aria-label="Corte del filtro A">
+                <output data-cutoff-val>12.0k</output>
+              </label>
+            </div>
+            <div class="fx-group">
+              <span class="fx-caption">ECHO</span>
+              <button type="button" class="fx-toggle" data-echo aria-pressed="false">OFF</button>
+              <label class="fx-slider">MIX
+                <input type="range" data-echo-mix min="0" max="1" step=".01" value=".35" aria-label="Mezcla del eco A">
+                <output data-echo-val>35%</output>
+              </label>
+            </div>
+            <div class="fx-group fx-motion">
+              <span class="fx-caption">PLATO</span>
+              <button type="button" data-brake title="Frenar el plato (desactivado con AUTO)">BRAKE</button>
+              <button type="button" data-start title="Arrancar el plato (desactivado con AUTO)">START</button>
+            </div>
+          </div>
+
+          <div class="fx-channel fx-b" data-fx-deck="B">
+            <span class="fx-badge">B</span>
+            <div class="fx-group">
+              <span class="fx-caption">FILTER</span>
+              <div class="fx-filter-row">
+                <div class="fx-seg" role="group" aria-label="Tipo de filtro B">
+                  <button type="button" data-filter="off" class="active">OFF</button>
+                  <button type="button" data-filter="lp">LP</button>
+                  <button type="button" data-filter="hp">HP</button>
+                </div>
+                <div class="dial fx-knob" id="fx-b-cutoff-knob" data-cutoff-knob role="slider" tabindex="0"
+                     aria-label="Corte del filtro B (mando giratorio)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"
+                     title="Arrastra o rueda · doble clic = 12 kHz">
+                  <span class="dial-face" aria-hidden="true"><span class="dial-pointer"></span></span>
+                </div>
+              </div>
+              <label class="fx-slider">CUT
+                <input type="range" data-cutoff min="0" max="100" step="1" value="100" aria-label="Corte del filtro B">
+                <output data-cutoff-val>12.0k</output>
+              </label>
+            </div>
+            <div class="fx-group">
+              <span class="fx-caption">ECHO</span>
+              <button type="button" class="fx-toggle" data-echo aria-pressed="false">OFF</button>
+              <label class="fx-slider">MIX
+                <input type="range" data-echo-mix min="0" max="1" step=".01" value=".35" aria-label="Mezcla del eco B">
+                <output data-echo-val>35%</output>
+              </label>
+            </div>
+            <div class="fx-group fx-motion">
+              <span class="fx-caption">PLATO</span>
+              <button type="button" data-brake title="Frenar el plato (desactivado con AUTO)">BRAKE</button>
+              <button type="button" data-start title="Arrancar el plato (desactivado con AUTO)">START</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONA C: MEZCLADOR CENTRAL -->
+      <section class="mixer" aria-label="Mezclador central">
+        <div class="section-label"><span>MIXER</span><i aria-hidden="true"></i></div>
+
+        <div class="mixer-grid">
+          <div class="mix-channel">
+            <span class="chan-badge">A</span>
+            <div class="fader-row">
+              <div class="fader-scale" aria-hidden="true">
+                <span class="scale-label scale-max">max</span>
+                <div class="scale-body">
+                  <span class="scale-step scale-major"><b>10</b><i></i></span>
+                  <span class="scale-step"><b>9</b><i></i></span>
+                  <span class="scale-step"><b>8</b><i></i></span>
+                  <span class="scale-step"><b>7</b><i></i></span>
+                  <span class="scale-step"><b>6</b><i></i></span>
+                  <span class="scale-step scale-major"><b>5</b><i></i></span>
+                  <span class="scale-step"><b>4</b><i></i></span>
+                  <span class="scale-step"><b>3</b><i></i></span>
+                  <span class="scale-step"><b>2</b><i></i></span>
+                  <span class="scale-step"><b>1</b><i></i></span>
+                  <span class="scale-step scale-major"><b>0</b><i></i></span>
+                </div>
+                <span class="scale-label scale-min">min</span>
+              </div>
+              <input type="range" class="channel-fader" id="vol-a" min="0" max="1" step=".01" value=".8" aria-label="Volumen A">
+            </div>
+            <span class="chan-caption">vol A</span>
+          </div>
+
+          <div class="mix-vu">
+            <div class="vu-wrap">
+              <canvas id="vu-meter" width="90" height="150" aria-label="Vúmetro máster"></canvas>
+              <div class="vu-ruler" aria-hidden="true"></div>
+            </div>
+            <span class="chan-caption">master VU</span>
+          </div>
+
+          <div class="mix-channel">
+            <span class="chan-badge">B</span>
+            <div class="fader-row fader-row--right">
+              <div class="fader-scale" aria-hidden="true">
+                <span class="scale-label scale-max">max</span>
+                <div class="scale-body">
+                  <span class="scale-step scale-major"><b>10</b><i></i></span>
+                  <span class="scale-step"><b>9</b><i></i></span>
+                  <span class="scale-step"><b>8</b><i></i></span>
+                  <span class="scale-step"><b>7</b><i></i></span>
+                  <span class="scale-step"><b>6</b><i></i></span>
+                  <span class="scale-step scale-major"><b>5</b><i></i></span>
+                  <span class="scale-step"><b>4</b><i></i></span>
+                  <span class="scale-step"><b>3</b><i></i></span>
+                  <span class="scale-step"><b>2</b><i></i></span>
+                  <span class="scale-step"><b>1</b><i></i></span>
+                  <span class="scale-step scale-major"><b>0</b><i></i></span>
+                </div>
+                <span class="scale-label scale-min">min</span>
+              </div>
+              <input type="range" class="channel-fader" id="vol-b" min="0" max="1" step=".01" value=".8" aria-label="Volumen B">
+            </div>
+            <span class="chan-caption">vol B</span>
+          </div>
+        </div>
+
+        <div class="crossfade-row">
+          <output class="xfade-val" id="cf-value-a" for="crossfader" title="Porcentaje del lado A">50%</output>
+          <span class="xfade-end">A</span>
+          <input type="range" id="crossfader" min="-1" max="1" step=".01" value="0" aria-label="Crossfader">
+          <span class="xfade-end">B</span>
+          <output class="xfade-val" id="cf-value" for="crossfader" title="Porcentaje del lado B">50%</output>
+        </div>
+
+        <!-- MAIN: dial + indicador + fader integrado. No crea ningún nodo de
+             audio nuevo: todos los controles escriben en el mismo gain maestro
+             (window.masterGain) a través de setMaster(), igual que #master y
+             #cfg-master. El analizador de cada deck sigue pre-crossfader. -->
+        <div class="main-row">
+          <div class="main-block">
+            <span class="main-caption">MAIN</span>
+            <div class="main-dial-wrap">
+              <div class="dial main-dial" id="main-dial" role="slider" tabindex="0"
+                   aria-label="Nivel principal MAIN" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"
+                   title="Nivel MAIN · arrastra, rueda o doble clic = 80%">
+                <span class="dial-face" aria-hidden="true"><span class="dial-pointer"></span></span>
+              </div>
+              <span class="main-dial-ticks" aria-hidden="true"></span>
+            </div>
+            <div class="main-meta">
+              <div class="main-leds" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <output id="main-out" class="main-out" for="main-level">80%</output>
+            </div>
+            <label class="main-slider">
+              <span>LEVEL</span>
+              <input type="range" id="main-level" min="0" max="1" step=".01" value=".8" aria-label="Nivel MAIN (salida principal)">
+            </label>
+          </div>
+        </div>
+
+        <div class="mixer-foot">
+          <label class="mini-control">master
+            <input type="range" id="master" min="0" max="1" step=".01" value=".8" aria-label="Master">
+          </label>
+          <label class="mini-control">B trim
+            <input type="range" id="vol-b2" min="0" max="1" step=".01" value="1" aria-label="Ajuste B">
+          </label>
+        </div>
+      </section>
+
+      <!-- ZONA D: BIBLIOTECA -->
+      <section class="library" aria-label="Biblioteca de pistas">
+        <div class="lib-header">
+          <span class="lib-name" id="lib-folder-name">Todas</span>
+          <div class="folder-chips" id="folder-chips" aria-label="Recordcases"></div>
+          <button type="button" class="lib-btn" id="btn-folder-new">+ carpeta</button>
+          <button type="button" class="lib-btn" id="btn-folder-edit">edit recordcase</button>
+          <span class="lib-hint">Doble clic = cargar · Clic derecho = menú · Hover = Play A/B · Arrastra a un player (suelta = play) o a una carpeta · Borde = auto-scroll</span>
+        </div>
+
+        <div class="lib-table">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-check"><span class="sort-indicator">✓</span></th>
+                <th class="col-bpm">bpm</th>
+                <th class="col-artist">artist</th>
+                <th class="col-track">trackname</th>
+                <th class="col-version">version</th>
+                <th class="col-comment">comment</th>
+              </tr>
+            </thead>
+            <tbody id="library-rows"></tbody>
+          </table>
+          <div class="lib-empty" id="lib-empty">Arrastra aquí tus MP3 o pulsa «+ Añadir MP3»</div>
+        </div>
+
+        <div class="lib-controls">
+          <button type="button" id="btn-add" class="btn-add">+ Añadir MP3</button>
+          <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.opus" multiple hidden>
+          <input type="text" id="lib-filter" placeholder="Filtrar artista/título" aria-label="Filtrar pistas">
+          <button type="button" id="btn-load-a" title="Cargar la selección en Player A y reproducir">→ A</button>
+          <button type="button" id="btn-load-b" title="Cargar la selección en Player B y reproducir">→ B</button>
+          <button type="button" id="btn-playload-a" class="btn-loadplay" title="Cargar la selección en Player A y reproducir">▶→ A</button>
+          <button type="button" id="btn-playload-b" class="btn-loadplay" title="Cargar la selección en Player B y reproducir">▶→ B</button>
+          <select id="folder-assign" aria-label="Elegir carpeta de destino">
+            <option value="">Mover a carpeta…</option>
+          </select>
+          <button type="button" id="btn-folder-assign" title="Mover la pista seleccionada a la carpeta elegida">Mover</button>
+          <button type="button" id="btn-auto">AUTO</button>
+          <label class="check"><input type="checkbox" id="chk-shuffle">SHFL</label>
+          <label class="check"><input type="checkbox" id="chk-hide-hidden">Ocultar ✓</label>
+          <button type="button" id="btn-reset" title="Quitar todas las marcas ✓. No reinicia el reloj de sesión ni borra pistas.">Reiniciar ✓</button>
+          <button type="button" id="btn-clear-library" class="btn-danger" title="Vaciar la biblioteca y las recordcases de la app. NO borra los MP3 del disco.">Vaciar biblioteca</button>
+          <button type="button" id="btn-clean-titles" title="Quita guiones bajos y códigos de descarga del título/artista. No toca el archivo ni el re-enlace.">Limpiar títulos</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ZONA E: ESTADO INFERIOR -->
+    <footer class="status-bar">
+      <span>Pistas: <span id="track-count">0</span> · Doble clic = cargar · Clic derecho = menú · Hover = Play A/B · Arrastra a una carpeta</span>
+      <span id="mini-viewer"></span>
+      <span id="status-msg"></span>
+    </footer>
+  </div>
+
+  <dialog id="dlg-cfg" class="metal-dialog">
+    <h2>Configuración</h2>
+    <label class="dialog-row">Crossfade AUTO (s)
+      <input type="range" id="cfg-crossfade" min="2" max="20" step="1" value="8">
+      <output id="cfg-crossfade-value">8</output>
+    </label>
+    <label class="dialog-row">Master
+      <input type="range" id="cfg-master" min="0" max="1" step=".01" value=".8">
+    </label>
+    <details class="midi-map">
+      <summary>Mapeo Numark NV II (plantilla extensible)</summary>
+      <table class="midi-map-table">
+        <thead><tr><th>Control</th><th>Deck</th><th>Tipo</th><th>Ch.</th><th>N.º</th><th>Acción</th></tr></thead>
+        <tbody id="midi-map-rows"></tbody>
+      </table>
+      <p class="midi-note" id="midi-map-note"></p>
+    </details>
+    <button type="button" data-close-dialog>Cerrar</button>
+  </dialog>
+
+  <dialog id="dlg-info" class="metal-dialog">
+    <h2>dj. hammer · Silver Edition</h2>
+    <p>Mezclador de dos decks con crossfader de potencia constante, modo AUTO y biblioteca local.</p>
+    <p>Atajos: arrastra MP3 a la app, Ctrl+V para pegar archivos, doble clic en una fila para cargarla.</p>
+    <p>Asignación rápida: todas las cargas siguen el mismo camino y suenan igual. Doble clic en una fila, «→ A/B» y «▶→ A/B», los botones Play A/B del hover, el menú derecho y soltar una fila sobre un player cargan y reproducen. Si acercas el puntero al borde superior/inferior durante el arrastre, la página hace auto-scroll.</p>
+    <p>Recordcases: crea carpetas, arrastra una fila a una carpeta o usa «Mover a recordcase». La cabecera muestra la hora, el tiempo de sesión y los temas pinchados.</p>
+    <p>FX: filtro LP/HP, eco y frenado/arranque de plato por deck (Web Audio). BRAKE/START se bloquean con AUTO activo para no romper el crossfade.</p>
+    <p>Cabina: cada deck tiene TRIM (±12 dB) y EQ de 3 bandas LOW/MID/HIGH (±12 dB). Arrastra o usa la rueda; doble clic en un fader lo pone a 0 dB, y «0 dB» / «EQ 0» reinician al instante. El TRIM se guarda por pista.</p>
+    <p>«Limpiar títulos» quita guiones bajos y códigos de descarga de título/artista sin tocar el archivo ni su re-enlace. También está en el menú derecho de cada pista.</p>
+    <p>Persistencia: se guardan títulos, marcas y carpetas, nunca las URLs <code>blob:</code>. Tras recargar, una pista de otra sesión avisa de que necesita re-enlazarse: vuelve a añadir el MP3 o arrástralo al deck. «Reiniciar ✓» borra marcas, «↺ sesión» reinicia reloj/contador y «Vaciar biblioteca» limpia la biblioteca sin borrar archivos del disco.</p>
+    <p>Aspecto: el selector <b>SKIN</b> cambia la piel (plata, azul, rojo, negro y Barça) y se recuerda en <code>hammer:skin</code>. Sólo toca variables CSS: el audio y los vúmetros no cambian.</p>
+    <p>Jog y mandos: arrastra el círculo JOG de cada deck (en círculo por el borde o en horizontal por el centro) o usa la rueda para buscar posición; doble clic vuelve al inicio. Los mandos junto a CUT giran con arrastre o rueda y doble clic los abre a 12 kHz.</p>
+    <p>MIDI: el estado <b>MIDI: …</b> indica si Web MIDI está disponible y si hay controlador. La plantilla para Numark NV II está en <b>cfg → Mapeo</b>; sin hardware no se fuerza ninguna conexión.</p>
+    <button type="button" data-close-dialog>Cerrar</button>
+  </dialog>
+
+  <dialog id="dlg-recordcase" class="metal-dialog">
+    <h2>Recordcases</h2>
+    <p>Crea, renombra o borra grupos. «Todas» y «Default» son carpetas base y no se pueden borrar; el resto pide confirmación y sus pistas pasan a Default (los archivos no se tocan).</p>
+    <p>Arrastra una pista a una chip para asignarla, o pulsa «edit recordcase» para renombrar/borrar. El clic derecho sobre una carpeta o sobre la zona de biblioteca abre el menú de la app: crear carpeta (pregunta el nombre), borrar la carpeta elegida o vaciar la biblioteca. Las carpetas base («Todas» y «Default») sólo ofrecen crear.</p>
+    <div id="rc-list" class="rc-list"></div>
+    <div class="rc-new">
+      <input type="text" id="rc-new-name" placeholder="Nombre de la carpeta" aria-label="Nueva carpeta" maxlength="40">
+      <button type="button" id="rc-add">Crear</button>
+    </div>
+    <button type="button" data-close-dialog>Cerrar</button>
+  </dialog>
+
+  <!-- Menú contextual de asignación rápida (se posiciona junto al cursor desde JS) -->
+  <div class="track-context-menu" id="track-ctx-menu" role="menu" aria-label="Asignar pista a player" aria-hidden="true">
+    <!-- Una sola opción por deck: las cuatro anteriores hacían exactamente lo
+         mismo (cargar + reproducir), así que sólo añadían ruido al menú. -->
+    <button type="button" role="menuitem" data-ctx-deck="A" data-ctx-play="1">▶ Cargar y reproducir en Play A</button>
+    <button type="button" role="menuitem" data-ctx-deck="B" data-ctx-play="1">▶ Cargar y reproducir en Play B</button>
+    <div class="ctx-divider" aria-hidden="true"></div>
+    <button type="button" role="menuitem" data-ctx-relink hidden
+            title="Elige el MP3 en el disco y enlázalo con esta pista sin cambiar su identidad">Enlazar MP3…</button>
+    <button type="button" role="menuitem" data-ctx-clean title="Limpiar título y artista de esta pista (no modifica el archivo)">Limpiar título</button>
+    <div class="ctx-divider" aria-hidden="true"></div>
+    <div class="ctx-folders-title">MOVER A RECORDCASE</div>
+    <div id="ctx-folders" class="ctx-folders"></div>
+  </div>
+
+  <!-- Selector usado por «Enlazar MP3…» del menú derecho. El archivo elegido
+       se asocia a la pista concreta sin tocar su clave name|size|lastModified. -->
+  <input type="file" id="relink-file-input" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.opus" hidden>
+
+  <!-- Menú contextual de recordcases: clic derecho sobre una chip o sobre la
+       zona de biblioteca. Se posiciona junto al cursor desde library.js. -->
+  <div class="track-context-menu folder-context-menu" id="folder-ctx-menu" role="menu" aria-label="Gestionar recordcases" aria-hidden="true">
+    <div class="ctx-folders-title" id="folder-ctx-title">RECORDCASES</div>
+    <button type="button" role="menuitem" data-folder-ctx="new">+ Crear carpeta…</button>
+    <div class="ctx-divider" aria-hidden="true"></div>
+    <button type="button" role="menuitem" data-folder-ctx="delete" class="ctx-danger" hidden>Borrar carpeta…</button>
+    <div class="ctx-divider" aria-hidden="true"></div>
+    <button type="button" role="menuitem" data-folder-ctx="clear" class="ctx-danger">Vaciar biblioteca…</button>
+  </div>
+
+  <script src="js/seg7.js" defer></script>
+  <script src="js/controls.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/deck.js" defer></script>
+  <script src="js/library.js" defer></script>
+  <script src="js/skins.js" defer></script>
+  <script src="js/midi.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

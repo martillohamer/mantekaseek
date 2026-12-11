@@ -120,10 +120,8 @@ def test_serve_live_studio_client_route() -> None:
         try:
             with urlopen(url, timeout=1) as resp:
                 body = resp.read().decode("utf-8")
-                assert "Live Preset &amp; Crate Studio" in body
-                assert "/api/preset?" in body
-                assert "Descargar JSON" in body
-                assert "Club Peak 130 BPM" in body
+                assert "dj. hammer" in body or "js/main.js" in body
+                assert "styles.css" in body
             break
         except URLError:
             time.sleep(0.05)
