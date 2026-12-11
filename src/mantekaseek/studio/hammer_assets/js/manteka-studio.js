@@ -103,6 +103,126 @@
     auditLibrary,
   };
 
+  function mountBoothBar() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (document.getElementById('manteka-booth-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'manteka-booth-bar';
+    bar.style.cssText = [
+      'display:flex',
+      'flex-wrap:wrap',
+      'align-items:center',
+      'gap:8px',
+      'padding:6px 10px',
+      'margin:6px 10px',
+      'border-radius:6px',
+      'background:rgba(18,22,28,0.88)',
+      'border:1px solid rgba(255,255,255,0.12)',
+      'color:#e6edf3',
+      'font-size:12px',
+      'font-family:monospace',
+    ].join(';');
+
+    const profileSel = document.createElement('select');
+    profileSel.id = 'manteka-profile-select';
+    profileSel.setAttribute('aria-label', 'Perfil de cabina MARTILLOHAMER');
+    Object.values(BOOTH_PROFILES).forEach((prof) => {
+      const opt = document.createElement('option');
+      opt.value = prof.id;
+      opt.textContent = prof.label + ' (' + prof.targetLufs + ' LUFS)';
+      profileSel.appendChild(opt);
+    });
+
+    const stemASel = document.createElement('select');
+    stemASel.id = 'manteka-stem-a';
+    stemASel.setAttribute('aria-label', 'Stem Deck A');
+    STEM_TYPES.forEach((st) => {
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = 'A:' + st;
+      stemASel.appendChild(opt);
+    });
+
+    const stemBSel = document.createElement('select');
+    stemBSel.id = 'manteka-stem-b';
+    stemBSel.setAttribute('aria-label', 'Stem Deck B');
+    ['vocals', 'bass', 'drums', 'other'].forEach((st, i) => {
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = 'B:' + st;
+      if (i === 1) opt.selected = true;
+      stemBSel.appendChild(opt);
+    });
+
+    const btnCheck = document.createElement('button');
+    btnCheck.type = 'button';
+    btnCheck.id = 'manteka-btn-check';
+    btnCheck.textContent = 'Mix & Audit';
+
+    const outSpan = document.createElement('span');
+    outSpan.id = 'manteka-booth-readout';
+    outSpan.style.opacity = '0.9';
+
+    function refreshReadout() {
+      const prof = api.getProfile(profileSel.value);
+      const clash = evaluateStemClash(stemASel.value, stemBSel.value);
+      const libTracks =
+        global.Library && Array.isArray(global.Library.tracks) ? global.Library.tracks : [];
+      const aud = auditLibrary(libTracks);
+      const phrase = suggestPhraseAndLoop(130, 16);
+      const statusText =
+        prof.label +
+        ' · ' +
+        (clash.clash ? 'CHOQUE' : 'OK') +
+        ' (' +
+        clash.recipe +
+        ') · Loop ' +
+        phrase.loopBeats +
+        't (' +
+        phrase.loopSeconds +
+        's) · Lib:' +
+        aud.total +
+        ' [sinBPM:' +
+        aud.missingBpm.length +
+        ' sinUrl:' +
+        aud.unlinked.length +
+        ']';
+      outSpan.textContent = statusText;
+      if (typeof global.setStatus === 'function') {
+        global.setStatus(statusText);
+      }
+    }
+
+    profileSel.addEventListener('change', refreshReadout);
+    stemASel.addEventListener('change', refreshReadout);
+    stemBSel.addEventListener('change', refreshReadout);
+    btnCheck.addEventListener('click', refreshReadout);
+
+    bar.appendChild(profileSel);
+    bar.appendChild(stemASel);
+    bar.appendChild(stemBSel);
+    bar.appendChild(btnCheck);
+    bar.appendChild(outSpan);
+
+    const anchor = document.querySelector('header') || document.body.firstElementChild;
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      document.body.prepend(bar);
+    }
+    refreshReadout();
+  }
+
+  api.mountBoothBar = mountBoothBar;
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountBoothBar, { once: true });
+    } else {
+      mountBoothBar();
+    }
+  }
+
   global.MantekaStudio = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
