@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import json
-from pathlib import Path
 import struct
 import wave
 import xml.etree.ElementTree as ET
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 from mantekaseek.dj.mixer import TrackCandidateDJ
 
@@ -310,9 +310,7 @@ def export_set_bundle(
             for t in tracks:
                 lines.append(f"#EXTINF:180,{t.title} [{t.bpm:.1f} BPM | {t.camelot}]")
                 lines.append(f"{t.track_id}.wav")
-            target.write_text("
-".join(lines) + "
-", encoding="utf-8")
+            target.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
         elif norm == "xml":
             root = ET.Element("DJ_PLAYLISTS", Version="1.0.0")
             ET.SubElement(
@@ -346,9 +344,10 @@ def export_set_bundle(
                 ET.SubElement(node, "TRACK", Key=str(idx))
             ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
         elif norm == "wav":
-            _write_silent_wav(target, duration_sec=max(1.0, min(4.0, timeline.total_span_sec() or 1.0)))
+            span = max(1.0, min(4.0, timeline.total_span_sec() or 1.0))
+            _write_silent_wav(target, duration_sec=span)
         elif norm == "mp3":
-            target.write_bytes(b"ID3      ")
+            target.write_bytes(b"ID3" + bytes([3, 0, 0, 0, 0, 0, 0]))
         exported[norm] = target
 
     return exported
