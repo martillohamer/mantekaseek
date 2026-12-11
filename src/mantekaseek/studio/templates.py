@@ -6,6 +6,7 @@ import json
 import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from mantekaseek.dj.mashup_engine import (
     simulate_energy_and_phrasing,
@@ -894,8 +895,12 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           <button type="button" id="deck-a-cue">Cue</button>
           <span id="deck-a-time">00:00 / 00:00</span>
         </div>
-        <label>Tempo <input type="range" id="deck-a-rate" min="0.92" max="1.08" step="0.005" value="1.0"></label>
-        <label>Vol A <input type="range" id="deck-a-vol" min="0" max="1" step="0.02" value="0.85"></label>
+        <label>Tempo
+          <input type="range" id="deck-a-rate" min="0.92" max="1.08" step="0.005" value="1.0">
+        </label>
+        <label>Vol A
+          <input type="range" id="deck-a-vol" min="0" max="1" step="0.02" value="0.85">
+        </label>
         <audio id="audio-deck-a" preload="metadata"></audio>
       </div>
       <div id="dj-mixer-box">
@@ -912,8 +917,12 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           <button type="button" id="deck-b-cue">Cue</button>
           <span id="deck-b-time">00:00 / 00:00</span>
         </div>
-        <label>Tempo <input type="range" id="deck-b-rate" min="0.92" max="1.08" step="0.005" value="1.0"></label>
-        <label>Vol B <input type="range" id="deck-b-vol" min="0" max="1" step="0.02" value="0.85"></label>
+        <label>Tempo
+          <input type="range" id="deck-b-rate" min="0.92" max="1.08" step="0.005" value="1.0">
+        </label>
+        <label>Vol B
+          <input type="range" id="deck-b-vol" min="0" max="1" step="0.02" value="0.85">
+        </label>
         <audio id="audio-deck-b" preload="metadata"></audio>
       </div>
     </div>
