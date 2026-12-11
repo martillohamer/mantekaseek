@@ -9,7 +9,7 @@
 **Signature by [`@martillohamer`](https://github.com/martillohamer)** — *Built for real booths, tight phrasing, and zero-fluff audio workflows.*
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)
-![Tests](https://img.shields.io/badge/pytest-205%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
+![Tests](https://img.shields.io/badge/pytest-227%20passed-064e3b?style=for-the-badge&logo=pytest&logoColor=34d399)
 ![Lint](https://img.shields.io/badge/ruff-clean-1e1b4b?style=for-the-badge&logo=ruff&logoColor=a5b4fc)
 ![Branch](https://img.shields.io/badge/branch-dev-7c2d12?style=for-the-badge&logo=git&logoColor=fdba74)
 ![Engine](https://img.shields.io/badge/FFmpeg-Audio%20Pipeline-111827?style=for-the-badge&logo=ffmpeg&logoColor=f43f5e)
@@ -32,7 +32,9 @@
 
 | Layer | Module | Key Capabilities |
 | :--- | :--- | :--- |
-| **Set & Transitions** | `mantekaseek.dj.set_builder` | `SetTransitionReport` (`phrase_bars`, `energy_delta`, `compatibility_score`, `reason`) & `build_auto_set` |
+| **Set & Transitions** | `mantekaseek.dj.set_builder` | `SetTransitionReport`, half-time/double-time matching, `summarize_set_report` & `build_auto_set` |
+| **Live Studio UI** | `mantekaseek.studio.templates` | `/studio` (`studio-serve`): live Camelot audit, `8/16/32` bar selector, `Δ BPM` alerts, Markdown & Copy Tracklist |
+| **Download Ranking** | `mantekaseek.downloads.ranking` | `rank_candidates`, `explain_candidate_score`, lossless bonus & unwanted variant filtering |
 | **Crate Digging** | `mantekaseek.dj.mixer` | `dig_contextual_candidates` & `format_dig_candidate` with curve & used-track filtering |
 | **Hybrid Booth & Stems** | `mantekaseek.dj.booth` | `StemAutomixPlan`, `build_stem_aware_automix` & `format_stem_aware_automix` |
 | **Live Cabin HUD** | `mantekaseek.cli.interactive` | `build_live_set_hud` & `format_live_set_hud` for real-time booth monitoring |
@@ -83,6 +85,7 @@
 | `dj-live-hud` | Dashboard en vivo de cabina (fase, energía, sub-bass guard, armonía) | `.venv/bin/mantekaseek dj-live-hud --slot 2` |
 | `dj-set-audit` | Audita saltos de BPM y energía en el set | `.venv/bin/mantekaseek dj-set-audit` |
 | `studio-set-sheet` | Genera hoja Markdown con arco narrativo, pacing y mashup | `.venv/bin/mantekaseek studio-set-sheet` |
+| `studio-serve` | Levanta el cliente web `/studio` con auditoría Camelot y exportación Markdown | `.venv/bin/mantekaseek studio-serve --port 8787 --template club-peak --bpm 130.0` |
 
 ### Flujo recomendado (Cabina -> Estudio -> Exportación)
 1. **Audita y estructura el set** (`dj-set-audit` / `dj-live-hud`) comprobando BPM, tonalidad Camelot y riesgo de choque de subgraves.
