@@ -1050,7 +1050,225 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
     document.querySelectorAll(".preset-btn").forEach((btn) => {{
       btn.addEventListener("click", () => {{
         currentTemplate = btn.dataset.preset;
-        refreshPreset();
+    
+    (() => {{
+      const sel = document.getElementById("dj-track-select");
+      const st = document.getElementById("dj-audio-status");
+      const xf = document.getElementById("dj-crossfader");
+      const flt = document.getElementById("dj-master-filter");
+      const fltLbl = document.getElementById("dj-filter-hz-label");
+      const mVolEl = document.getElementById("dj-master-vol");
+      const mVolLbl = document.getElementById("dj-master-vol-label");
+      const rcRows = document.getElementById("dj-recordcase-rows");
+      const bpmIn = document.getElementById("studio-bpm");
+      if (!sel || !xf) return;
+
+      let ctx = null, mFlt = null, mGain = null;
+      const mkDeck = (k) => ({{
+        el: document.getElementById("audio-deck-" + k),
+        title: document.getElementById("deck-" + k + "-title"),
+        time: document.getElementById("deck-" + k + "-time"),
+        rem: document.getElementById("deck-" + k + "-rem"),
+        bpm: document.getElementById("deck-" + k + "-bpm"),
+        vu: document.getElementById("deck-" + k + "-vu"),
+        pVal: document.getElementById("deck-" + k + "-pitch-val"),
+        pZero: document.getElementById("deck-" + k + "-pitch-zero"),
+        vLbl: document.getElementById("deck-" + k + "-vol-label"),
+        play: document.getElementById("deck-" + k + "-play"),
+        cue: document.getElementById("deck-" + k + "-cue"),
+        rate: document.getElementById("deck-" + k + "-rate"),
+        vol: document.getElementById("deck-" + k + "-vol"),
+        gain: null,
+      }});
+      const decks = {{ a: mkDeck("a"), b: mkDeck("b") }};
+
+      const fmtP = (sec) => {{
+        if (!Number.isFinite(sec) || sec < 0) return "00:00.00";
+        const m = Math.floor(sec / 60);
+        const sc = Math.floor(sec % 60);
+        const cs = Math.floor((sec - Math.floor(sec)) * 100);
+        return (
+          String(m).padStart(2, "0") + ":" +
+          String(sc).padStart(2, "0") + "." +
+          String(cs).padStart(2, "0")
+        );
+      }};
+
+      const updBpm = (k) => {{
+        const d = decks[k];
+        const base = Number(bpmIn && bpmIn.value ? bpmIn.value : 130.0);
+        const r = Number(d.rate.value || 1.0);
+        const pct = (r - 1.0) * 100.0;
+        if (d.pVal) d.pVal.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%";
+        if (d.bpm) d.bpm.textContent = (base * r).toFixed(1);
+      }};
+
+      const syncMix = () => {{
+        const x = Number(xf.value || 0.5);
+        const mv = Number(mVolEl ? mVolEl.value : 0.9);
+        const fz = Number(flt ? flt.value : 18000);
+        if (fltLbl) fltLbl.textContent = String(fz);
+        if (mVolLbl) mVolLbl.textContent = String(Math.round(mv * 100)) + "%";
+        if (mGain) mGain.gain.value = mv;
+        if (mFlt) mFlt.frequency.value = fz;
+        const gA = Math.cos(x * Math.PI * 0.5);
+        const gB = Math.cos((1 - x) * Math.PI * 0.5);
+        ["a", "b"].forEach((k) => {{
+          const d = decks[k];
+          const rv = Number(d.vol.value || 0.85);
+          if (d.vLbl) d.vLbl.textContent = String(Math.round(rv * 100)) + "%";
+          const eff = Math.min(1, Math.max(0, rv * (k === "a" ? gA : gB) * mv));
+          if (d.el) d.el.volume = eff;
+          if (d.gain) d.gain.gain.value = rv * (k === "a" ? gA : gB);
+          if (d.vu) {{
+            const h = d.el && !d.el.paused ? Math.max(18, Math.round(eff * 92)) : 6;
+            d.vu.style.height = String(h) + "%";
+          }}
+        }});
+      }};
+
+      const initGraph = () => {{
+        if (ctx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        mFlt = ctx.createBiquadFilter();
+        mFlt.type = "lowpass";
+        mGain = ctx.createGain();
+        mFlt.connect(mGain);
+        mGain.connect(ctx.destination);
+        ["a", "b"].forEach((k) => {{
+          const d = decks[k];
+          if (!d.el) return;
+          const src = ctx.createMediaElementSource(d.el);
+          const g = ctx.createGain();
+          src.connect(g);
+          g.connect(mFlt);
+          d.gain = g;
+        }});
+        syncMix();
+      }};
+
+      xf.addEventListener("input", syncMix);
+      if (flt) flt.addEventListener("input", syncMix);
+      if (mVolEl) mVolEl.addEventListener("input", syncMix);
+
+      const loadInto = (k, url, lbl) => {{
+        const d = decks[k];
+        d.el.src = url;
+        d.el.load();
+        d.title.textContent = "PLAYER " + k.toUpperCase() + " · " + lbl;
+        updBpm(k);
+        st.textContent = "Cargado en Player " + k.toUpperCase() + ": " + lbl;
+      }};
+
+      const loadSelected = (k) => {{
+        const opt = sel.selectedOptions[0];
+        if (!opt || !opt.value) {{
+          st.textContent = "Selecciona una pista primero";
+          return;
+        }}
+        loadInto(k, opt.value, opt.textContent);
+      }};
+
+      document.getElementById("load-deck-a").addEventListener("click", () => loadSelected("a"));
+      document.getElementById("load-deck-b").addEventListener("click", () => loadSelected("b"));
+
+      ["a", "b"].forEach((k) => {{
+        const d = decks[k];
+        updBpm(k);
+        d.play.addEventListener("click", async () => {{
+          initGraph();
+          if (ctx && ctx.state === "suspended") await ctx.resume();
+          if (!d.el.src) return;
+          if (d.el.paused) await d.el.play();
+          else d.el.pause();
+          syncMix();
+        }});
+        d.cue.addEventListener("click", () => {{
+          if (!d.el.src) return;
+          d.el.pause();
+          d.el.currentTime = 0;
+          syncMix();
+        }});
+        d.rate.addEventListener("input", () => {{
+          d.el.playbackRate = Number(d.rate.value || 1.0);
+          updBpm(k);
+        }});
+        if (d.pZero) {{
+          d.pZero.addEventListener("click", () => {{
+            d.rate.value = "1.0";
+            d.el.playbackRate = 1.0;
+            updBpm(k);
+          }});
+        }}
+        d.vol.addEventListener("input", syncMix);
+        d.el.addEventListener("timeupdate", () => {{
+          d.time.textContent = fmtP(d.el.currentTime);
+          const r = Number.isFinite(d.el.duration) ? Math.max(0, d.el.duration - d.el.currentTime) : 0;
+          d.rem.textContent = fmtP(r);
+          syncMix();
+        }});
+      }});
+
+      const fillRc = (list) => {{
+        if (!rcRows || !list.length) return;
+        const bStr = Number(bpmIn && bpmIn.value ? bpmIn.value : 130.0).toFixed(1);
+        rcRows.innerHTML = "";
+        list.forEach((t) => {{
+          const fn = String(t.filename || t.name || "");
+          const parts = fn.split("/");
+          const folder = parts.length > 1 ? parts.slice(0, -1).join("/") : "root";
+          const lbl = String(t.name || fn) + " (." + String(t.format || "mp3") + ")";
+          const row = document.createElement("div");
+          row.className = "pcdj-rc-row";
+          row.innerHTML =
+            "<span>" + bStr + "</span>" +
+            "<span>MARTILLOHAMER</span>" +
+            "<span>" + String(t.name || fn) + "</span>" +
+            "<span>." + String(t.format || "mp3") + "</span>" +
+            "<span>" + folder + "</span>" +
+            "<span></span>";
+          const act = row.lastElementChild;
+          const bA = document.createElement("button");
+          bA.type = "button";
+          bA.className = "pcdj-mini-btn";
+          bA.textContent = "A";
+          bA.addEventListener("click", () => loadInto("a", String(t.url), lbl));
+          const bB = document.createElement("button");
+          bB.type = "button";
+          bB.className = "pcdj-mini-btn";
+          bB.textContent = "B";
+          bB.addEventListener("click", () => loadInto("b", String(t.url), lbl));
+          act.appendChild(bA);
+          act.appendChild(bB);
+          rcRows.appendChild(row);
+        }});
+      }};
+
+      fetch("/api/audio-tracks")
+        .then((r) => r.json())
+        .then((d) => {{
+          const list = Array.isArray(d.tracks) ? d.tracks : [];
+          if (!list.length) {{
+            st.textContent = "Sin pistas locales (--audio-dir no indicado)";
+            return;
+          }}
+          list.forEach((t) => {{
+            const o = document.createElement("option");
+            o.value = t.url;
+            o.textContent = t.name + " (." + t.format + ")";
+            sel.appendChild(o);
+          }});
+          fillRc(list);
+          st.textContent = list.length + " pistas locales listas";
+        }})
+        .catch(() => {{
+          st.textContent = "Audio local no disponible";
+        }});
+    }})();
+
+    refreshPreset();
       }});
     }});
 
