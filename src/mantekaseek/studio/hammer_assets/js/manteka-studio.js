@@ -113,16 +113,36 @@
       'display:flex',
       'flex-wrap:wrap',
       'align-items:center',
-      'gap:8px',
-      'padding:6px 10px',
-      'margin:6px 10px',
+      'gap:10px',
+      'padding:8px 12px',
+      'margin:8px 12px',
       'border-radius:6px',
-      'background:rgba(18,22,28,0.88)',
-      'border:1px solid rgba(255,255,255,0.12)',
-      'color:#e6edf3',
+      'background:linear-gradient(180deg, rgba(34,39,46,0.96) 0%, rgba(16,19,24,0.98) 100%)',
+      'border:1px solid rgba(180,192,208,0.24)',
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.45)',
+      'color:#f0f4f8',
       'font-size:12px',
       'font-family:monospace',
     ].join(';');
+
+    const ctrlStyle = [
+      'min-height:28px',
+      'padding:4px 10px',
+      'border-radius:4px',
+      'background:#11151b',
+      'color:#f8fafc',
+      'border:1px solid rgba(148,163,184,0.38)',
+      'font-family:inherit',
+      'font-size:12px',
+      'cursor:pointer',
+    ].join(';');
+
+    profileSel.style.cssText = ctrlStyle + ';min-width:255px;';
+    stemASel.style.cssText = ctrlStyle + ';min-width:96px;';
+    stemBSel.style.cssText = ctrlStyle + ';min-width:96px;';
+    btnCheck.style.cssText =
+      ctrlStyle +
+      ';background:linear-gradient(180deg,#2d3748 0%,#1a202c 100%);border-color:rgba(226,232,240,0.45);font-weight:600;';
 
     const profileSel = document.createElement('select');
     profileSel.id = 'manteka-profile-select';
