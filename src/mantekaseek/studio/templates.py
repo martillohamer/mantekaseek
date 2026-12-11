@@ -776,6 +776,14 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         if (harmonySummaryEl) {{
           harmonySummaryEl.textContent =
             `Transiciones: ${{cleanCount}} limpias · ${{attentionCount}} atención`;
+          harmonySummaryEl.style.color =
+            attentionCount > 0
+              ? "#fbbf24"
+              : cleanCount > 0
+                ? "#34d399"
+                : "var(--muted)";
+          harmonySummaryEl.style.fontWeight =
+            attentionCount > 0 || cleanCount > 0 ? "600" : "400";
         }}
         mdEl.textContent = data.markdown || "";
         statusEl.textContent = `OK · ${{data.template_id}} (${{data.schema}})`;
