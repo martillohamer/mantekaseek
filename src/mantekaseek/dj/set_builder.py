@@ -62,8 +62,28 @@ def _describe_camelot_relation(from_code: str, to_code: str) -> tuple[str, bool]
     return ("salto armonico", False)
 
 
-def _suggest_mix_action(bpm_delta: float, relation: str, compatible: bool) -> str:
+def _effective_bpm_delta(prev_bpm: float, curr_bpm: float) -> tuple[float, str | None]:
+    """Calcula el delta de BPM efectivo considerando half-time (0.5x) y double-time (2x)."""
+    raw_delta = round(curr_bpm - prev_bpm, 2)
+    candidates: list[tuple[float, str | None]] = [(raw_delta, None)]
+    if prev_bpm > 0 and curr_bpm > 0:
+        candidates.append((round(curr_bpm * 2.0 - prev_bpm, 2), "half-time"))
+        candidates.append((round(curr_bpm * 0.5 - prev_bpm, 2), "double-time"))
+    best_delta, mode = min(candidates, key=lambda item: abs(item[0]))
+    if mode is not None and abs(best_delta) + 15.0 < abs(raw_delta):
+        return best_delta, mode
+    return raw_delta, None
+
+
+def _suggest_mix_action(
+    bpm_delta: float,
+    relation: str,
+    compatible: bool,
+    tempo_mode: str | None = None,
+) -> str:
     abs_delta = abs(bpm_delta)
+    if tempo_mode is not None and compatible and abs_delta <= 3.0:
+        return f"transicion {tempo_mode} en frase de 16 compases aprovechando division ritmica 2:1"
     if not compatible:
         return "corte rapido o eco/filtro en frase de 8 compases para evitar choque armonico"
     if relation == "misma clave" and abs_delta <= 1.5:
@@ -81,6 +101,7 @@ def _compute_phrase_and_energy(
     bpm_delta: float,
     relation: str,
     compatible: bool,
+    tempo_mode: str | None = None,
 ) -> tuple[int, float, int, str]:
     abs_delta = abs(bpm_delta)
     if not compatible:
@@ -111,6 +132,8 @@ def _compute_phrase_and_energy(
         reason = f"choque armonico ({relation}) con delta {bpm_delta:+.1f} BPM"
     elif abs_delta <= 1.5 and relation in ("misma clave", "subida de quinta (+1)"):
         reason = f"encaje fluido ({relation}) y paso de BPM controlado ({bpm_delta:+.1f})"
+    elif tempo_mode is not None:
+        reason = f"encaje ritmico {tempo_mode} ({relation}, delta efectivo {bpm_delta:+.1f} BPM)"
     else:
         reason = f"transicion {relation} con variacion energetica {energy_delta:+.2f}"
 
@@ -122,12 +145,14 @@ def build_set_transitions(dj_set: list[TrackCandidateDJ]) -> list[SetTransitionR
         return []
     reports: list[SetTransitionReport] = []
     for prev, curr in zip(dj_set, dj_set[1:], strict=False):
-        delta = round(curr.bpm - prev.bpm, 2)
+        raw_delta = round(curr.bpm - prev.bpm, 2)
+        eff_delta, tempo_mode = _effective_bpm_delta(prev.bpm, curr.bpm)
         relation, is_compat = _describe_camelot_relation(prev.camelot, curr.camelot)
-        suggestion = _suggest_mix_action(delta, relation, is_compat)
+        suggestion = _suggest_mix_action(eff_delta, relation, is_compat, tempo_mode)
         phrase_bars, energy_delta, score, reason = _compute_phrase_and_energy(
-            prev, curr, delta, relation, is_compat
+            prev, curr, eff_delta, relation, is_compat, tempo_mode
         )
+        delta = raw_delta
         reports.append(
             SetTransitionReport(
                 from_track_id=prev.track_id,
@@ -226,7 +251,9 @@ def build_auto_set(
         harmonic_matches = [c for c in remaining if harmonic_compatible(prev.camelot, c.camelot)]
         pool = harmonic_matches if harmonic_matches else remaining
 
-        in_window = [c for c in pool if abs(c.bpm - prev.bpm) <= max_bpm_delta]
+        in_window = [
+            c for c in pool if abs(_effective_bpm_delta(prev.bpm, c.bpm)[0]) <= max_bpm_delta
+        ]
         search_pool = in_window if in_window else pool
 
         prev_key = prev.camelot.strip().upper()
@@ -237,8 +264,8 @@ def build_auto_set(
             search_pool,
             key=lambda cand: (
                 (0.0 if cand.camelot.strip().upper() == prev_key else 0.35)
-                + abs(cand.bpm - target_bpm)
-                + 0.5 * abs(cand.bpm - prev_bpm),
+                + abs(_effective_bpm_delta(target_bpm, cand.bpm)[0])
+                + 0.5 * abs(_effective_bpm_delta(prev_bpm, cand.bpm)[0]),
                 cand.bpm,
                 cand.track_id,
             ),
@@ -402,4 +429,60 @@ def format_set_pacing(alerts: list[SetPacingAlert]) -> str:
             f"dBPM={a.bpm_delta:+.2f} | dEnergy={a.energy_delta:+d} | {a.note}"
         )
         for a in alerts
+    )
+
+
+@dataclass(frozen=True)
+class SetSummaryReport:
+    track_count: int
+    min_bpm: float
+    max_bpm: float
+    avg_compatibility_score: float
+    compatible_transitions: int
+    incompatible_transitions: int
+    verdict: str
+
+
+def summarize_set_report(dj_set: list[TrackCandidateDJ]) -> SetSummaryReport:
+    if not dj_set:
+        return SetSummaryReport(
+            track_count=0,
+            min_bpm=0.0,
+            max_bpm=0.0,
+            avg_compatibility_score=0.0,
+            compatible_transitions=0,
+            incompatible_transitions=0,
+            verdict="EMPTY",
+        )
+    bpms = [t.bpm for t in dj_set]
+    transitions = build_set_transitions(dj_set)
+    if not transitions:
+        avg_score = 100.0
+        compat_count = 0
+        incompat_count = 0
+    else:
+        avg_score = round(sum(tr.compatibility_score for tr in transitions) / len(transitions), 1)
+        compat_count = sum(1 for tr in transitions if tr.compatible)
+        incompat_count = len(transitions) - compat_count
+    verdict = "SOLID" if incompat_count == 0 and avg_score >= 70.0 else "CHECK"
+    return SetSummaryReport(
+        track_count=len(dj_set),
+        min_bpm=round(min(bpms), 2),
+        max_bpm=round(max(bpms), 2),
+        avg_compatibility_score=avg_score,
+        compatible_transitions=compat_count,
+        incompatible_transitions=incompat_count,
+        verdict=verdict,
+    )
+
+
+def format_set_summary(summary: SetSummaryReport) -> str:
+    if summary.track_count == 0:
+        return "SET SUMMARY: vacio"
+    return (
+        f"SET SUMMARY [{summary.verdict}]: tracks={summary.track_count} | "
+        f"bpm={summary.min_bpm:.1f}-{summary.max_bpm:.1f} | "
+        f"score_medio={summary.avg_compatibility_score:.1f}/100 | "
+        f"transiciones_ok={summary.compatible_transitions} | "
+        f"saltos={summary.incompatible_transitions}"
     )

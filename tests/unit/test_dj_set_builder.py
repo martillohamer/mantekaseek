@@ -173,3 +173,29 @@ def test_audit_and_format_set_pacing() -> None:
     assert alerts[0].verdict == "SMOOTH"
     assert alerts[1].verdict == "WARN"
     assert "#2->3 [WARN]" in format_set_pacing(alerts)
+
+
+def test_halftime_doubletime_transitions_and_auto_set() -> None:
+    from mantekaseek.dj.set_builder import format_set_summary, summarize_set_report
+
+    pool = [
+        TrackCandidateDJ("h1", "Main 128", 128.0, "8A"),
+        TrackCandidateDJ("h2", "Halftime Break", 64.0, "8A"),
+        TrackCandidateDJ("h3", "Back Up 129", 129.0, "9A"),
+    ]
+    built = build_auto_set(pool, length=3, start_bpm=128.0, start_camelot="8A", curve="cooldown")
+    assert [t.track_id for t in built] == ["h1", "h2", "h3"]
+
+    reports = build_set_transitions(built)
+    assert len(reports) == 2
+    assert "half-time" in reports[0].mix_suggestion
+    assert reports[0].compatibility_score >= 85
+    assert "double-time" in reports[1].mix_suggestion
+
+    summary = summarize_set_report(built)
+    assert summary.track_count == 3
+    assert summary.verdict == "SOLID"
+    assert summary.incompatible_transitions == 0
+    formatted = format_set_summary(summary)
+    assert "SET SUMMARY [SOLID]" in formatted
+    assert "tracks=3" in formatted
