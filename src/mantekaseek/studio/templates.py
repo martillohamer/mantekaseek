@@ -140,13 +140,15 @@ def build_template_payload(
         "",
         "## Tracklist & Telemetría",
         "",
-        "| # | Track | BPM | Camelot |",
-        "| :--- | :--- | :---: | :---: |",
+        "| # | Track | BPM | Δ BPM | Camelot | Armonía |",
+        "| :--- | :--- | :---: | :---: | :---: | :--- |",
     ]
     for row in track_rows:
+        delta = round(float(row["bpm"]) - float(bpm), 1)
+        delta_str = f"{delta:+.1f}" if abs(delta) >= 0.05 else "0.0"
         md_lines.append(
             f"| {row['position']} | **{row['title']}** (`{row['id']}`) | "
-            f"{row['bpm']:.1f} | `{row['camelot']}` |"
+            f"{row['bpm']:.1f} | `{delta_str}` | `{row['camelot']}` | {row['harmony_label']} |"
         )
 
     phase_defaults = {
@@ -672,6 +674,7 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           <div id="preset-bpm-label" class="bpm-badge">— BPM</div>
         </div>
 
+        <div id="harmony-summary" class="meta" style="margin-bottom:8px;">Armonía: —</div>
         <table>
           <thead>
             <tr><th>#</th><th>Track</th><th>BPM</th><th>Camelot</th><th>Armonía</th></tr>
@@ -696,6 +699,7 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
     const bpmLabelEl = document.getElementById("preset-bpm-label");
     const barsEl = document.getElementById("bars-select");
     const tbodyEl = document.getElementById("tracks-tbody");
+    const harmonySummaryEl = document.getElementById("harmony-summary");
     const mdEl = document.getElementById("md-output");
     let userSelectedBars = null;
 
@@ -745,11 +749,15 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         bpmLabelEl.textContent = `${{Number(data.bpm).toFixed(1)}} BPM`;
 
         tbodyEl.innerHTML = "";
+        let cleanCount = 0;
+        let attentionCount = 0;
         for (const row of data.tracks || []) {{
           const tr = document.createElement("tr");
           const bpmText = Number(row.bpm).toFixed(1);
           const harmonyText = row.harmony_label || row.camelot || "";
           const rawStatus = String(row.harmony_status || "inicio");
+          if (rawStatus === "limpia") cleanCount += 1;
+          else if (rawStatus === "atencion") attentionCount += 1;
           const harmonyClass =
             rawStatus === "limpia"
               ? "harmony-limpia"
@@ -765,6 +773,10 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           tbodyEl.appendChild(tr);
         }}
 
+        if (harmonySummaryEl) {{
+          harmonySummaryEl.textContent =
+            `Transiciones: ${{cleanCount}} limpias · ${{attentionCount}} atención`;
+        }}
         mdEl.textContent = data.markdown || "";
         statusEl.textContent = `OK · ${{data.template_id}} (${{data.schema}})`;
       }} catch (err) {{
