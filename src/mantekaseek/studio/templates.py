@@ -659,6 +659,8 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           <button type="button" class="btn-primary" id="apply-btn">Actualizar /api/preset</button>
           <button type="button" class="btn-secondary" id="copy-md-btn">Copiar Markdown</button>
           <button type="button" class="btn-secondary"
+            id="copy-tracklist-btn">Copiar Tracklist</button>
+          <button type="button" class="btn-secondary"
             id="dl-json-btn">Descargar JSON</button>
           <button type="button" class="btn-secondary"
             id="dl-md-btn">Descargar Markdown</button>
@@ -753,7 +755,15 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         let attentionCount = 0;
         for (const row of data.tracks || []) {{
           const tr = document.createElement("tr");
-          const bpmText = Number(row.bpm).toFixed(1);
+          const bpmNum = Number(row.bpm);
+          const baseBpmNum = Number(data.bpm || bpmNum);
+          const deltaBpm = Number((bpmNum - baseBpmNum).toFixed(1));
+          const deltaLabel =
+            Math.abs(deltaBpm) >= 0.05
+              ? ` (${{deltaBpm > 0 ? "+" : ""}}${{deltaBpm.toFixed(1)}})`
+              : "";
+          const bpmClass = Math.abs(deltaBpm) >= 3.0 ? "harmony-atencion" : "";
+          const bpmText = `${{bpmNum.toFixed(1)}}${{deltaLabel}}`;
           const harmonyText = row.harmony_label || row.camelot || "";
           const rawStatus = String(row.harmony_status || "inicio");
           if (rawStatus === "limpia") cleanCount += 1;
@@ -767,7 +777,7 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
           tr.innerHTML =
             `<td>#${{row.position}}</td>`
             + `<td><strong>${{row.title}}</strong> <code>${{row.id}}</code></td>`
-            + `<td>${{bpmText}}</td>`
+            + `<td><span class="${{bpmClass}}">${{bpmText}}</span></td>`
             + `<td><code>${{row.camelot}}</code></td>`
             + `<td><span class="${{harmonyClass}}">${{harmonyText}}</span></td>`;
           tbodyEl.appendChild(tr);
@@ -853,6 +863,23 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
       if (navigator.clipboard && mdEl.textContent) {{
         await navigator.clipboard.writeText(mdEl.textContent);
         statusEl.textContent = "Markdown copiado al portapapeles";
+      }}
+    }});
+
+    document.getElementById("copy-tracklist-btn").addEventListener("click", async () => {{
+      const rows = Array.from(tbodyEl.querySelectorAll("tr"));
+      if (!rows.length) return;
+      const lines = rows.map((tr) => {{
+        const cells = Array.from(tr.querySelectorAll("td"))
+          .map((td) => td.textContent.trim());
+        return (
+          `${{cells[0] || ""}} | ${{cells[1] || ""}} | `
+          + `${{cells[2] || ""}} BPM | ${{cells[3] || ""}} | ${{cells[4] || ""}}`
+        );
+      }});
+      if (navigator.clipboard) {{
+        await navigator.clipboard.writeText(lines.join(String.fromCharCode(10)));
+        statusEl.textContent = "Tracklist copiado al portapapeles";
       }}
     }});
 
