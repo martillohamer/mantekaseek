@@ -1205,7 +1205,8 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         d.vol.addEventListener("input", syncMix);
         d.el.addEventListener("timeupdate", () => {{
           d.time.textContent = fmtP(d.el.currentTime);
-          const r = Number.isFinite(d.el.duration) ? Math.max(0, d.el.duration - d.el.currentTime) : 0;
+          const hasDur = Number.isFinite(d.el.duration);
+          const r = hasDur ? Math.max(0, d.el.duration - d.el.currentTime) : 0;
           d.rem.textContent = fmtP(r);
           syncMix();
         }});
