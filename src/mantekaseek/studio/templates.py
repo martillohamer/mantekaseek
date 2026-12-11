@@ -13,6 +13,7 @@ from mantekaseek.dj.mashup_engine import (
 )
 from mantekaseek.dj.mixer import TrackCandidateDJ
 from mantekaseek.dj.set_builder import audit_set_pacing, plan_narrative_arc
+from mantekaseek.studio.multitrack import VALID_STEM_LAYERS, list_booth_profiles
 
 
 @dataclass(frozen=True)
@@ -263,6 +264,8 @@ def build_template_payload(
         "title": title,
         "bpm": round(float(bpm), 2),
         "tracks": track_rows,
+        "stem_layers": list(VALID_STEM_LAYERS),
+        "booth_profiles": [p.to_dict() for p in list_booth_profiles()],
         "markdown": markdown,
     }
 

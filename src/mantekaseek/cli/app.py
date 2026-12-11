@@ -1077,3 +1077,76 @@ def studio_serve_cmd(
 
 if __name__ == "__main__":
     app()
+
+
+@app.command("studio-bundle-export")
+def studio_bundle_export_cmd(
+    project_name: Annotated[
+        str, typer.Option("--name", help="Nombre del proyecto")
+    ] = "Martillohamer Set",
+    output_dir: Annotated[
+        str, typer.Option("--out", help="Directorio de salida")
+    ] = "out_studio_bundle",
+    profile_id: Annotated[
+        str,
+        typer.Option("--profile", help="Perfil de cabina MARTILLOHAMER"),
+    ] = "martillohamer-club",
+    formats: Annotated[
+        str,
+        typer.Option("--formats", help="Formatos separados por coma (wav,mp3,m3u8,json,xml)"),
+    ] = "wav,mp3,m3u8,json,xml",
+    bpm: Annotated[float, typer.Option("--bpm", help="BPM base")] = 127.0,
+) -> None:
+    """Exporta el set multipista en multiples formatos usando un perfil de cabina."""
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.studio.multitrack import (
+        MultitrackStemTimeline,
+        export_set_bundle,
+        get_booth_profile,
+    )
+
+    tracks = [
+        TrackCandidateDJ("t1", "Track One", bpm, "8A"),
+        TrackCandidateDJ("t2", "Track Two", bpm + 1.5, "9A"),
+    ]
+    tl = MultitrackStemTimeline.from_tracks(project_name, tracks, bpm=bpm)
+    prof = get_booth_profile(profile_id)
+    fmt_tuple = tuple(f.strip().lower() for f in formats.split(",") if f.strip())
+    exported = export_set_bundle(tl, tracks, output_dir, formats=fmt_tuple, profile=prof)
+    for fmt, file_path in sorted(exported.items()):
+        typer.echo(f"[{fmt.upper()}] -> {file_path}")
+
+
+@app.command("library-health")
+def library_health_cmd(
+    entries: Annotated[
+        list[str] | None,
+        typer.Option("--track", help="Formato id:titulo:bpm:camelot:peak_db"),
+    ] = None,
+) -> None:
+    """Audita BPM, clave Camelot, picos dB y duplicados de la biblioteca."""
+    from mantekaseek.library.workflow import LibraryTrackRecord, audit_library_health
+
+    records: list[LibraryTrackRecord] = []
+    for idx, raw in enumerate(entries or [], start=1):
+        parts = raw.split(":")
+        tid = parts[0] if len(parts) > 0 and parts[0] else f"tr_{idx}"
+        title = parts[1] if len(parts) > 1 and parts[1] else tid
+        bpm_val = float(parts[2]) if len(parts) > 2 and parts[2] else None
+        cam_val = parts[3] if len(parts) > 3 and parts[3] else None
+        peak_val = float(parts[4]) if len(parts) > 4 and parts[4] else None
+        records.append(
+            LibraryTrackRecord(
+                track_id=tid,
+                title=title,
+                bpm=bpm_val,
+                camelot=cam_val,
+                peak_db=peak_val,
+            )
+        )
+    report = audit_library_health(records)
+    typer.echo(
+        f"Total={report.total_tracks} healthy={report.is_healthy} "
+        f"missing_bpm={list(report.missing_bpm)} missing_camelot={list(report.missing_camelot)} "
+        f"bad_peak={list(report.bad_peak_tracks)} duplicates={list(report.duplicate_groups)}"
+    )
