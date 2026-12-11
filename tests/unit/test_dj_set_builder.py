@@ -199,3 +199,23 @@ def test_halftime_doubletime_transitions_and_auto_set() -> None:
     formatted = format_set_summary(summary)
     assert "SET SUMMARY [SOLID]" in formatted
     assert "tracks=3" in formatted
+
+
+def test_set_transition_report_exposes_tempo_mode_and_effective_delta() -> None:
+    from mantekaseek.dj.mixer import TrackCandidateDJ
+    from mantekaseek.dj.set_builder import build_set_transitions, format_set_transition
+
+    tracks = [
+        TrackCandidateDJ(track_id="t1", title="One", artist="A", bpm=140.0, camelot="8A"),
+        TrackCandidateDJ(track_id="t2", title="Two", artist="B", bpm=70.0, camelot="8A"),
+        TrackCandidateDJ(track_id="t3", title="Three", artist="C", bpm=140.0, camelot="8A"),
+    ]
+    reports = build_set_transitions(tracks)
+    assert len(reports) == 2
+    assert reports[0].tempo_mode == "double-time"
+    assert reports[0].effective_bpm_delta == 0.0
+    assert "modo=double-time" in format_set_transition(reports[0])
+
+    assert reports[1].tempo_mode == "half-time"
+    assert reports[1].effective_bpm_delta == 0.0
+    assert "modo=half-time" in format_set_transition(reports[1])

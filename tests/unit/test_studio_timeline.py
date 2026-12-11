@@ -1631,3 +1631,55 @@ def test_render_studio_audio_passes_source_files_to_ffmpeg_command(tmp_path) -> 
     assert res["status"] == "rendered"
     assert len(captured) == 1
     assert str(src_wav) in captured[0]
+
+
+def test_build_ffmpeg_studio_command_applies_trim_and_repeat_per_clip(tmp_path) -> None:
+    from mantekaseek.studio.editor import (
+        StudioOperation,
+        StudioProject,
+        build_ffmpeg_studio_command,
+    )
+
+    f1 = tmp_path / "kick.wav"
+    f2 = tmp_path / "snare.wav"
+    f1.write_bytes(b"RIFF")
+    f2.write_bytes(b"RIFF")
+
+    project = StudioProject(
+        name="clip_trim_repeat",
+        output_format="wav",
+        tempo_bpm=128.0,
+        operations=(
+            StudioOperation(
+                kind="cut",
+                targets=("kick",),
+                start_sec=1.5,
+                end_sec=3.5,
+                repeat=2,
+            ),
+            StudioOperation(
+                kind="cut",
+                targets=("snare",),
+                start_sec=0.5,
+                end_sec=1.0,
+                repeat=1,
+            ),
+            StudioOperation(
+                kind="merge",
+                targets=("kick", "snare"),
+                crossfade_sec=0.25,
+            ),
+        ),
+    )
+    cmd = build_ffmpeg_studio_command(
+        project,
+        output_path=tmp_path / "out.wav",
+        source_files={"kick": f1, "snare": f2},
+        normalize_loudnorm=False,
+    )
+    fc_idx = cmd.index("-filter_complex")
+    filter_complex = cmd[fc_idx + 1]
+    assert "atrim=start=1.500:end=3.500,asetpts=PTS-STARTPTS[seg_0]" in filter_complex
+    assert "[seg_0][seg_0]concat=n=2:v=0:a=1[rep_0]" in filter_complex
+    assert "atrim=start=0.500:end=1.000,asetpts=PTS-STARTPTS[seg_1]" in filter_complex
+    assert "[rep_0][seg_1]acrossfade=d=0.25[a_out]" in filter_complex
