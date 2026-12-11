@@ -418,6 +418,58 @@ def render_preset_preview_html(
 </html>"""
 
 
+AUDIO_EXTENSIONS = (".mp3", ".wav", ".flac", ".ogg", ".m4a")
+_AUDIO_MIME = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".flac": "audio/flac",
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4",
+}
+
+
+def scan_local_audio_files(audio_dir: Path | str | None) -> list[dict[str, object]]:
+    """Lista archivos de audio locales ordenados dentro de audio_dir."""
+    if audio_dir is None:
+        return []
+    root = Path(audio_dir).resolve()
+    if not root.exists() or not root.is_dir():
+        return []
+    found: list[dict[str, object]] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in AUDIO_EXTENSIONS:
+            continue
+        try:
+            rel = path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        found.append(
+            {
+                "name": path.stem,
+                "filename": rel,
+                "format": path.suffix.lower().lstrip("."),
+                "size_bytes": path.stat().st_size,
+                "url": f"/api/audio?file={rel}",
+            }
+        )
+    return found
+
+
+def _resolve_safe_audio_path(audio_dir: Path | str | None, rel_file: str) -> Path | None:
+    """Resuelve una ruta relativa de audio evitando path traversal fuera de audio_dir."""
+    if audio_dir is None or not rel_file:
+        return None
+    root = Path(audio_dir).resolve()
+    if not root.exists() or not root.is_dir():
+        return None
+    candidate = (root / rel_file).resolve()
+    if candidate != root and root not in candidate.parents:
+        return None
+    if not candidate.is_file() or candidate.suffix.lower() not in AUDIO_EXTENSIONS:
+        return None
+    return candidate
+
+
 def serve_preset_viewer(
     host: str = "127.0.0.1",
     port: int = 8765,
@@ -426,6 +478,7 @@ def serve_preset_viewer(
     default_bpm: float = 130.0,
     default_tracks: Sequence[TrackCandidateDJ] | None = None,
     max_requests: int | None = None,
+    audio_dir: Path | str | None = None,
 ) -> None:
     """Levanta un servidor HTTP local con visor HTML y endpoint JSON /api/preset."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -458,7 +511,63 @@ def serve_preset_viewer(
                 self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))
                 return
 
-            if parsed.path == "/studio":
+            if parsed.path == "/api/audio-tracks":
+                tracks_payload = {
+                    "audio_dir": str(Path(audio_dir).resolve()) if audio_dir else None,
+                    "tracks": scan_local_audio_files(audio_dir),
+                }
+                body = json.dumps(tracks_payload, indent=2, ensure_ascii=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+            elif parsed.path == "/api/audio":
+                rel_name = params.get("file", [""])[0]
+                resolved = _resolve_safe_audio_path(audio_dir, rel_name)
+                if resolved is None:
+                    self.send_response(404)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"Archivo de audio no encontrado"}')
+                    return
+                file_size = resolved.stat().st_size
+                mime = _AUDIO_MIME.get(resolved.suffix.lower(), "application/octet-stream")
+                range_hdr = self.headers.get("Range")
+                start_byte = 0
+                end_byte = file_size - 1
+                status_code = 200
+                if range_hdr and range_hdr.startswith("bytes="):
+                    spec = range_hdr.replace("bytes=", "", 1).split(",")[0].strip()
+                    parts = spec.split("-")
+                    try:
+                        if parts[0]:
+                            start_byte = max(0, int(parts[0]))
+                        if len(parts) > 1 and parts[1]:
+                            end_byte = min(file_size - 1, int(parts[1]))
+                        if start_byte <= end_byte and file_size > 0:
+                            status_code = 206
+                    except ValueError:
+                        start_byte = 0
+                        end_byte = file_size - 1
+                chunk_len = max(0, end_byte - start_byte + 1)
+                self.send_response(status_code)
+                self.send_header("Content-Type", mime)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(chunk_len))
+                if status_code == 206:
+                    self.send_header("Content-Range", f"bytes {start_byte}-{end_byte}/{file_size}")
+                self.end_headers()
+                with resolved.open("rb") as fh:
+                    fh.seek(start_byte)
+                    remaining = chunk_len
+                    while remaining > 0:
+                        buf = fh.read(min(65536, remaining))
+                        if not buf:
+                            break
+                        self.wfile.write(buf)
+                        remaining -= len(buf)
+            elif parsed.path == "/studio":
                 studio_doc = render_live_studio_client_html(
                     default_template=str(payload["template_id"]),
                     default_title=str(payload["title"]),
@@ -766,6 +875,49 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
       </section>
     </div>
   </div>
+
+  <section class="panel" id="martillohamer-dj-decks">
+    <h2>Consola DJ &amp; Mezclador (Deck A · Mixer · Deck B)</h2>
+    <div id="dj-library-bar">
+      <select id="dj-track-select">
+        <option value="">Selecciona pista de audio local...</option>
+      </select>
+      <button type="button" id="load-deck-a">Cargar Deck A</button>
+      <button type="button" id="load-deck-b">Cargar Deck B</button>
+      <span id="dj-audio-status">Listo para audio</span>
+    </div>
+    <div id="dj-decks-grid">
+      <div id="deck-a-box">
+        <strong>DECK A</strong> <span id="deck-a-title">Sin pista</span>
+        <div>
+          <button type="button" id="deck-a-play">Play/Pause</button>
+          <button type="button" id="deck-a-cue">Cue</button>
+          <span id="deck-a-time">00:00 / 00:00</span>
+        </div>
+        <label>Tempo <input type="range" id="deck-a-rate" min="0.92" max="1.08" step="0.005" value="1.0"></label>
+        <label>Vol A <input type="range" id="deck-a-vol" min="0" max="1" step="0.02" value="0.85"></label>
+        <audio id="audio-deck-a" preload="metadata"></audio>
+      </div>
+      <div id="dj-mixer-box">
+        <strong>MIXER</strong>
+        <label for="dj-crossfader">Crossfader</label>
+        <input type="range" id="dj-crossfader" min="0" max="1" step="0.01" value="0.5">
+        <label for="dj-master-filter">Filtro Hz</label>
+        <input type="range" id="dj-master-filter" min="300" max="18000" step="100" value="18000">
+      </div>
+      <div id="deck-b-box">
+        <strong>DECK B</strong> <span id="deck-b-title">Sin pista</span>
+        <div>
+          <button type="button" id="deck-b-play">Play/Pause</button>
+          <button type="button" id="deck-b-cue">Cue</button>
+          <span id="deck-b-time">00:00 / 00:00</span>
+        </div>
+        <label>Tempo <input type="range" id="deck-b-rate" min="0.92" max="1.08" step="0.005" value="1.0"></label>
+        <label>Vol B <input type="range" id="deck-b-vol" min="0" max="1" step="0.02" value="0.85"></label>
+        <audio id="audio-deck-b" preload="metadata"></audio>
+      </div>
+    </div>
+  </section>
 
   <section class="panel" id="martillohamer-booth-panel">
     <h2>Perfiles de Cabina MARTILLOHAMER &amp; Multipista Stems</h2>

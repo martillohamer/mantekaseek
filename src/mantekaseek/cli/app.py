@@ -1059,6 +1059,10 @@ def studio_serve_cmd(
         list[str] | None,
         typer.Option("--track", help="Pista en formato id:titulo:bpm:camelot"),
     ] = None,
+    audio_dir: Annotated[
+        str | None,
+        typer.Option("--audio-dir", help="Carpeta local de audio para Decks A/B"),
+    ] = None,
 ) -> None:
     """Levanta visor HTML y endpoint /api/preset para la web app."""
     from mantekaseek.studio.templates import parse_track_specs, serve_preset_viewer
@@ -1072,6 +1076,7 @@ def studio_serve_cmd(
         default_title=title,
         default_bpm=bpm,
         default_tracks=items,
+        audio_dir=audio_dir,
     )
 
 
