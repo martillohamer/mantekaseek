@@ -176,3 +176,26 @@ def test_camelot_audit_and_custom_bars_in_payload() -> None:
     assert rows[1]["harmony_status"] == "limpia"
     assert rows[2]["harmony_status"] == "atencion"
     assert "Auditoría Camelot:" in str(payload["markdown"])
+
+
+def test_copy_tracklist_bpm_alert_and_markdown_columns() -> None:
+    """Verifica el botón Copiar Tracklist, alerta de Δ BPM y columnas en Markdown."""
+    from mantekaseek.dj.set_builder import TrackCandidateDJ
+    from mantekaseek.studio.templates import build_template_payload
+
+    html = render_live_studio_client_html()
+    assert 'id="copy-tracklist-btn"' in html
+    assert "Copiar Tracklist" in html
+    assert "Math.abs(deltaBpm) >= 3.0" in html
+    assert "harmony-atencion" in html
+
+    tracks = [
+        TrackCandidateDJ("t1", "Base Track", 128.0, "8A"),
+        TrackCandidateDJ("t2", "High Pitch Vocal", 132.0, "9A"),
+        TrackCandidateDJ("t3", "Slow Down Cut", 124.5, "8A"),
+    ]
+    payload = build_template_payload("stem-mashup", tracks, title="Delta Check", bpm=128.0, bars=16)
+    md = str(payload["markdown"])
+    assert "| # | Track | BPM | Δ BPM | Camelot | Armonía |" in md
+    assert "`+4.0`" in md
+    assert "`-3.5`" in md
