@@ -1,6 +1,7 @@
 """Pruebas unitarias para el motor de plantillas y presets de presentacion."""
 
 import json
+import re
 
 import pytest
 
@@ -8,8 +9,14 @@ from mantekaseek.dj.mixer import TrackCandidateDJ
 from mantekaseek.studio.templates import (
     build_template_payload,
     list_presentation_templates,
+    render_live_studio_client_html,
     render_template_output,
 )
+
+
+def _parse_track_lines(lines: str) -> list[str]:
+    """Replicate the JS parseTrackLines logic: .split(/\r?\n/)."""
+    return [track.strip() for track in re.split(r"\r?\n", lines) if track.strip()]
 
 
 def test_list_and_build_presentation_templates() -> None:
@@ -124,3 +131,27 @@ def test_serve_live_studio_client_route() -> None:
         raise AssertionError("No respondio la ruta /studio")
 
     th.join(timeout=3)
+
+
+def test_quick_preset_html_has_entities_decode_fix() -> None:
+    """Verify the quick-preset button handler decodes &#10; entities.
+
+    Browsers may not automatically decode HTML entities &#10; (newline) in
+    dataset attributes, so the JavaScript explicitly replaces them with actual
+    newlines so that parseTrackLines() can correctly split the track data.
+    """
+    html = render_live_studio_client_html()
+    start = html.find("<script>")
+    end = html.find("</script>", start)
+    script = html[start : end + len("</script>")]
+
+    # The quick-preset click handler should replace &#10; with actual newlines
+    assert "/&#10;/g" in script, "Quick-preset handler missing &#10; entity decode fix"
+
+    # Verify parseTrackLines can correctly split &#10;-separated track data
+    # when the fix is applied
+    tracks_literal = "t1:Track One:128.0:8A&#10;t2:Track Two:129.0:8A"
+    tracks_decoded = tracks_literal.replace("&#10;", "\n")
+
+    result = _parse_track_lines(tracks_decoded)
+    assert len(result) == 2, f"Expected 2 tracks after decoding, got {len(result)}: {result}"

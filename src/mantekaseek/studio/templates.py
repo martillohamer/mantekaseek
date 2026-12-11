@@ -720,7 +720,7 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
         currentTemplate = btn.dataset.qTpl || "club-peak";
         titleEl.value = btn.dataset.qTitle || "MARTILLOHAMER Session";
         bpmEl.value = btn.dataset.qBpm || "128.0";
-        tracksEl.value = btn.dataset.qTracks || "";
+        tracksEl.value = (btn.dataset.qTracks || "").replace(/&#10;/g, "\n");
         refreshPreset();
       }});
     }});
