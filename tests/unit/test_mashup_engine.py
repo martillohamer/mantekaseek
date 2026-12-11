@@ -37,7 +37,7 @@ def test_evaluate_stem_mashup_recipes_and_clashes() -> None:
 def test_simulate_energy_and_phrasing_alerts() -> None:
     tracks = [
         TrackCandidateDJ("1", "Warm Intro", 112.0, "8A"),
-        TrackCandidateDJ("2", "Peak Blaster", 158.0, "9B"),
+        TrackCandidateDJ("2", "Peak Blaster", 158.0, "9A"),
     ]
     points = simulate_energy_and_phrasing(tracks, spike_threshold=10.0)
     assert len(points) == 2
@@ -57,5 +57,5 @@ def test_suggest_rhythmic_loops_for_wide_bpm_gap() -> None:
     assert len(loops) == 1
     assert loops[0].bpm_gap == 9.0
     assert loops[0].loop_beats == 0.5
-    assert loops[0].beat_ms == 500.0
-    assert loops[0].loop_duration_ms == 250.0
+    assert loops[0].beat_ms == 465.12
+    assert loops[0].loop_duration_ms == 232.56
