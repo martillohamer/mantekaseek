@@ -164,13 +164,37 @@
     outSpan.id = 'manteka-booth-readout';
     outSpan.style.opacity = '0.9';
 
+    function resolveActiveBpm() {
+      const candidates = [];
+      if (global.decks && typeof global.decks === 'object') {
+        ['A', 'B', 'a', 'b'].forEach((k) => {
+          const d = global.decks[k];
+          if (!d) return;
+          const bpmVal = Number(d.bpm || (d.track && d.track.bpm) || 0);
+          if (Number.isFinite(bpmVal) && bpmVal > 40) {
+            const isPlaying = d.state === 'PLAYING' || (d.audio && !d.audio.paused);
+            candidates.push({ bpm: bpmVal, priority: isPlaying ? 0 : 1 });
+          }
+        });
+      }
+      if (global.Library && global.Library.sel) {
+        const selBpm = Number(global.Library.sel.bpm || 0);
+        if (Number.isFinite(selBpm) && selBpm > 40) {
+          candidates.push({ bpm: selBpm, priority: 2 });
+        }
+      }
+      candidates.sort((x, y) => x.priority - y.priority);
+      return candidates.length ? candidates[0].bpm : 130;
+    }
+
     function refreshReadout() {
       const prof = api.getProfile(profileSel.value);
       const clash = evaluateStemClash(stemASel.value, stemBSel.value);
       const libTracks =
         global.Library && Array.isArray(global.Library.tracks) ? global.Library.tracks : [];
       const aud = auditLibrary(libTracks);
-      const phrase = suggestPhraseAndLoop(130, 16);
+      const activeBpm = resolveActiveBpm();
+      const phrase = suggestPhraseAndLoop(activeBpm, 16);
       const statusText =
         prof.label +
         ' · ' +
