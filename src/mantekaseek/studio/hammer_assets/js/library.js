@@ -35,6 +35,9 @@ const Library = {
     this._bindUI();
     this._bindRecordcase();
     this.render();
+    if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
+      this.syncLocalAudioTracks();
+    }
   },
 
   _bindUI() {
@@ -946,6 +949,63 @@ const Library = {
             '" title="Borrar carpeta (pide confirmación; sus pistas van a Default)">✕ Borrar</button>') +
         '</div>';
     }).join('');
+  },
+
+  async syncLocalAudioTracks() {
+    try {
+      const resp = await fetch('/api/audio-tracks', { cache: 'no-store' });
+      if (!resp || !resp.ok) return 0;
+      const data = await resp.json();
+      const items = Array.isArray(data && data.tracks) ? data.tracks : [];
+      if (!items.length) return 0;
+
+      let linked = 0;
+      const folderId = 'local-audio-dir';
+      const folderName = 'Carpeta local';
+      if (!this.folders.some(f => f && f.id === folderId)) {
+        this.folders.push({ id: folderId, name: folderName });
+      }
+
+      items.forEach((item, idx) => {
+        if (!item || !item.url) return;
+        const relName = String(item.name || item.title || ('track-' + (idx + 1)));
+        const sizeNum = Number(item.size || 0);
+        const key = relName + '|' + sizeNum + '|local';
+        let track = this.tracks.find(t => t && (t.key === key || (t.name === relName && Number(t.size || 0) === sizeNum)));
+        if (!track) {
+          track = {
+            id: 'local-' + idx + '-' + relName.slice(0, 24),
+            key,
+            name: relName,
+            title: String(item.title || relName).replace(/\.[^/.]+$/, ''),
+            artist: '',
+            size: sizeNum,
+            lastModified: 0,
+            duration: 0,
+            bpm: '',
+            camelot: '',
+            url: String(item.url),
+            missing: false,
+            folderId,
+          };
+          this.tracks.push(track);
+        } else {
+          track.url = String(item.url);
+          track.missing = false;
+          if (!track.folderId) track.folderId = folderId;
+        }
+        linked += 1;
+      });
+
+      if (linked > 0) {
+        if (!this.sel) this.sel = this.tracks[0];
+        this.render();
+        window.setStatus && window.setStatus('Carpeta local sincronizada · ' + linked + ' pista(s) listas');
+      }
+      return linked;
+    } catch (_) {
+      return 0;
+    }
   },
 
   // ---------- Render ----------
