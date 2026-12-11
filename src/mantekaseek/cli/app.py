@@ -1,4 +1,5 @@
 import json
+import shlex
 from pathlib import Path
 from typing import Annotated
 
@@ -591,6 +592,13 @@ def studio_stems_cmd(
         raise typer.Exit(code=1) from exc
 
     source_files = _resolve_stem_source_files([c.stem_id for c in clips], stem_dir)
+    if stem_dir is not None:
+        missing_stems = sorted({c.stem_id for c in clips if c.stem_id not in source_files})
+        if missing_stems:
+            typer.echo(
+                f"aviso_stems_faltantes: {', '.join(missing_stems)} (en {stem_dir})",
+                err=True,
+            )
     est_dur = _estimate_clips_duration_sec(clips, crossfade_sec)
     typer.echo(
         f"{summarize_studio_project(project)} | duracion_estimada={est_dur:.2f}s "
@@ -607,7 +615,7 @@ def studio_stems_cmd(
             output_path=plan["output_path"],
             source_files=source_files or None,
         )
-        typer.echo(f"dry_run_cmd: {' '.join(ff_cmd)}")
+        typer.echo(f"dry_run_cmd: {shlex.join(ff_cmd)}")
 
 
 @app.command("dj-sub-bass")

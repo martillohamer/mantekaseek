@@ -150,3 +150,38 @@ def test_studio_serve_http_endpoints() -> None:
         assert resp_api.status == 200
         api_data = json.loads(resp_api.read().decode("utf-8"))
         assert isinstance(api_data, dict)
+
+
+def test_studio_stems_dry_run_warns_missing_stem_and_quotes_filter(tmp_path: Path) -> None:
+    stem_dir = tmp_path / "stems"
+    stem_dir.mkdir()
+    drums_file = stem_dir / "drums.wav"
+    drums_file.write_bytes(b"RIFF-DRUMS")
+
+    out_dir = tmp_path / "studio_out"
+    result = runner.invoke(
+        app,
+        [
+            "studio-stems",
+            "warn_test",
+            "--stem",
+            "drums:0:8:1",
+            "--stem",
+            "synth:4:12:1",
+            "--stem-dir",
+            str(stem_dir),
+            "--format",
+            "wav",
+            "--tempo-bpm",
+            "128.0",
+            "--crossfade",
+            "0.5",
+            "--output-dir",
+            str(out_dir),
+            "--dry-run",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "aviso_stems_faltantes: synth" in result.output
+    assert "loudnorm=" in result.output
