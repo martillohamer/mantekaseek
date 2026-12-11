@@ -767,6 +767,11 @@ t3:Cantabrian Bassline:131.0:10A</textarea>
     </div>
   </div>
 
+  <section class="panel" id="martillohamer-booth-panel" aria-label="Perfiles de Cabina y Multipista">
+    <h2>Perfiles de Cabina MARTILLOHAMER &amp; Multipista Stems</h2>
+    <p id="booth-summary">Capas: drums, bass, vocals, other | Perfiles: club (-9.5 LUFS), vinyl (-11.5 LUFS), broadcast (-14.0 LUFS)</p>
+  </section>
+
   <script>
     let currentTemplate = "{init_tpl}";
     const statusEl = document.getElementById("status-pill");
