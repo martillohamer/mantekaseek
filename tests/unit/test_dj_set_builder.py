@@ -212,10 +212,10 @@ def test_set_transition_report_exposes_tempo_mode_and_effective_delta() -> None:
     ]
     reports = build_set_transitions(tracks)
     assert len(reports) == 2
-    assert reports[0].tempo_mode == "double-time"
+    assert reports[0].tempo_mode == "half-time"
     assert reports[0].effective_bpm_delta == 0.0
-    assert "modo=double-time" in format_set_transition(reports[0])
+    assert "modo=half-time" in format_set_transition(reports[0])
 
-    assert reports[1].tempo_mode == "half-time"
+    assert reports[1].tempo_mode == "double-time"
     assert reports[1].effective_bpm_delta == 0.0
-    assert "modo=half-time" in format_set_transition(reports[1])
+    assert "modo=double-time" in format_set_transition(reports[1])

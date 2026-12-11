@@ -214,7 +214,7 @@ def test_template_payload_includes_tempo_transitions_and_binaries_diagnostic(mon
         TrackCandidateDJ("a1", "Intro", 70.0, "8A"),
         TrackCandidateDJ("a2", "Drop", 140.0, "8A"),
     ]
-    payload = build_template_payload("martillohamer", tracks=tracks, bpm=70.0)
+    payload = build_template_payload("club-peak", tracks=tracks, bpm=70.0)
     assert payload["binaries_diagnostic"] == {"ffmpeg": True, "ffprobe": False}
     assert any("double-time" in item for item in payload["tempo_transitions"])
     assert "**Diagnóstico Binarios:** `ffmpeg=ok, ffprobe=missing`" in payload["markdown"]
